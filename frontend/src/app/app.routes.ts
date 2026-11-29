@@ -7,8 +7,10 @@ import { PaymentSuccessComponent } from './components/payment-success/payment-su
 import { PaymentCancelComponent } from './components/payment-cancel/payment-cancel';
 import { MyReservationsComponent } from './components/my-reservations/my-reservations';
 import { ReceptionComponent } from './components/reception/reception';
+import { AdminComponent } from './components/admin/admin';
 import { authGuard } from './guards/auth.guard';
 import { roleGuard } from './guards/role.guard';
+import { adminGuard } from './guards/admin.guard';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },

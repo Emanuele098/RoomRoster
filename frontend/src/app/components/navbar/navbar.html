@@ -13,12 +13,12 @@
       <a routerLink="/my-reservations" routerLinkActive="active" class="nav-item">Le Mie Prenotazioni</a>
       }
 
-      @if (authService.isReceptionist() || authService.isAdmin()) {
+      @if (authService.isReceptionist()) {
       <a routerLink="/reception" routerLinkActive="active" class="nav-item reception-badge">Dashboard Reception 🛎️</a>
       }
 
       @if (authService.isAdmin()) {
-      <a routerLink="/admin" routerLinkActive="active" class="nav-item">Pannello Admin ⚙️</a>
+      <a routerLink="/admin" routerLinkActive="active" class="nav-item reception-badge">Pannello Admin ⚙️</a>
       }
       }
     </nav>

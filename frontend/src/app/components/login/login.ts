@@ -31,7 +31,9 @@ export class LoginComponent {
     this.authService.login(this.model).subscribe({
       next: (res) => {
         this.isLoading = false;
-        if (res.role === 'RECEPTIONIST' || res.role === 'AMMINISTRATORE') {
+        if (res.role === 'AMMINISTRATORE') {
+          this.router.navigate(['/admin']);
+        } else if (res.role === 'RECEPTIONIST') {
           this.router.navigate(['/reception']);
         } else {
           this.router.navigate(['/']);
@@ -39,7 +41,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Credenziali non valide o errore di connessione.';
+        this.errorMessage = err.error?.message || 'Credenziali non valide. Riprova.';
       }
     });
   }
