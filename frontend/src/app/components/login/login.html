@@ -1,0 +1,32 @@
+<div class="auth-wrapper">
+  <div class="auth-card card">
+    <div class="auth-header">
+      <h2>Accedi a RoomRoster</h2>
+      <p>Gestisci le tue prenotazioni o accedi alla reception</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert alert-danger">{{ errorMessage }}</div>
+    }
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="model.email" name="email" class="form-control" placeholder="es. mario@test.com" required />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" [(ngModel)]="model.password" name="password" class="form-control" placeholder="••••••••" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="isLoading">
+        {{ isLoading ? 'Accesso in corso...' : 'Accedi' }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <p>Non hai ancora un account? <a routerLink="/register">Registrati qui</a></p>
+    </div>
+  </div>
+</div>

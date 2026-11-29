@@ -1,0 +1,176 @@
+<div class="reception-container container">
+  <div class="reception-header">
+    <div>
+      <h2>Dashboard Reception 🛎️</h2>
+      <p class="text-muted">Gestione operativa giornaliera di arrivi, partenze e monitoraggio pulizia camere.</p>
+    </div>
+
+    <!-- Selettore Data Globale -->
+    <div class="date-selector card">
+      <label>Data di riferimento:</label>
+      <input type="date" [(ngModel)]="selectedDate" (change)="onDateChange()" class="form-control" />
+    </div>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  <!-- Box Risultato Check-out con Saldo Incassabile -->
+  @if (lastCheckOut) {
+    <div class="checkout-modal card">
+      <div class="modal-header">
+        <h3>🧾 Riepilogo Check-out - Camera {{ lastCheckOut.roomNumber }}</h3>
+        <button (click)="lastCheckOut = undefined" class="btn-close">✕</button>
+      </div>
+      <div class="checkout-grid">
+        <div><strong>Ospite:</strong> {{ lastCheckOut.guestName }}</div>
+        <div><strong>Totale Soggiorno:</strong> {{ lastCheckOut.totalPrice }} €</div>
+        <div><strong>Caparra Pagata:</strong> {{ lastCheckOut.depositPaid }} €</div>
+        <div class="balance-box">
+          <span>SALDO DA INCASSARE ALLA CASSA:</span>
+          <strong class="balance-amount">{{ lastCheckOut.remainingBalance }} €</strong>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Navigazione a Schede -->
+  <div class="tabs-nav">
+    <button class="tab-btn" [class.active]="activeTab === 'arrivals'" (click)="activeTab = 'arrivals'">
+      📥 Arrivi di Oggi ({{ arrivals.length }})
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'departures'" (click)="activeTab = 'departures'">
+      📤 Partenze di Oggi ({{ departures.length }})
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
+      🛏️ Tabellone Pulizia Camere ({{ rooms.length }})
+    </button>
+  </div>
+
+  <!-- Contenuto Scheda: Arrivi -->
+  @if (activeTab === 'arrivals') {
+    <div class="card">
+      <h3>Ospiti in Arrivo per Check-in</h3>
+      @if (arrivals.length === 0) {
+        <p class="empty-text">Nessun arrivo previsto per la data selezionata.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Camera</th>
+                <th>Tipologia</th>
+                <th>Check-out</th>
+                <th>Ospiti</th>
+                <th>Caparra</th>
+                <th>Stato</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (arr of arrivals; track arr.id) {
+                <tr>
+                  <td>#{{ arr.id }}</td>
+                  <td><strong>{{ arr.roomNumber }}</strong></td>
+                  <td>{{ arr.roomType }}</td>
+                  <td>{{ arr.checkOut }}</td>
+                  <td>{{ arr.guestsCount }}</td>
+                  <td>{{ arr.depositAmount }} €</td>
+                  <td><span class="badge badge-info">{{ arr.stayStatus }}</span></td>
+                  <td>
+                    <button (click)="performCheckIn(arr.id)" class="btn btn-success btn-sm">
+                      Esegui Check-in ➔
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Contenuto Scheda: Partenze -->
+  @if (activeTab === 'departures') {
+    <div class="card">
+      <h3>Ospiti in Partenza per Check-out</h3>
+      @if (departures.length === 0) {
+        <p class="empty-text">Nessuna partenza prevista per la data selezionata.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Camera</th>
+                <th>Check-in</th>
+                <th>Totale</th>
+                <th>Caparra</th>
+                <th>Stato</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (dep of departures; track dep.id) {
+                <tr>
+                  <td>#{{ dep.id }}</td>
+                  <td><strong>{{ dep.roomNumber }}</strong></td>
+                  <td>{{ dep.checkIn }}</td>
+                  <td>{{ dep.totalPrice }} €</td>
+                  <td>{{ dep.depositAmount }} €</td>
+                  <td><span class="badge badge-warning">{{ dep.stayStatus }}</span></td>
+                  <td>
+                    <button (click)="performCheckOut(dep.id)" class="btn btn-primary btn-sm">
+                      Esegui Check-out ➔
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Contenuto Scheda: Tabellone Camere -->
+  @if (activeTab === 'rooms') {
+    <div class="rooms-dashboard">
+      @for (room of rooms; track room.id) {
+        <div class="room-status-card card">
+          <div class="room-status-header">
+            <h4>Camera {{ room.number }}</h4>
+            <span class="badge" [ngClass]="getCleaningBadgeClass(room.cleaningStatus)">
+              {{ room.cleaningStatus }}
+            </span>
+          </div>
+
+          <p class="room-type-text">{{ room.type }} • Max {{ room.maxGuests }} ospiti</p>
+          <p class="room-price-text">Tariffa: {{ room.priceForNight }} € / notte</p>
+
+          <div class="cleaning-actions">
+            <span class="actions-label">Cambia stato:</span>
+            <div class="btn-group">
+              <button (click)="changeCleaningStatus(room.id, 'PULITA')" class="btn btn-sm btn-success" [disabled]="room.cleaningStatus === 'PULITA'">
+                Pulita ✅
+              </button>
+              <button (click)="changeCleaningStatus(room.id, 'IN_PULIZIA')" class="btn btn-sm btn-warning" [disabled]="room.cleaningStatus === 'IN_PULIZIA'">
+                In Pulizia 🧹
+              </button>
+              <button (click)="changeCleaningStatus(room.id, 'DA_PULIRE')" class="btn btn-sm btn-danger" [disabled]="room.cleaningStatus === 'DA_PULIRE'">
+                Da Pulire ❌
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

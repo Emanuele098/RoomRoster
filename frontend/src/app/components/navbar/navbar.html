@@ -1,0 +1,35 @@
+<header class="navbar">
+  <div class="navbar-container">
+    <a routerLink="/" class="navbar-brand">
+      <span class="brand-icon">🏨</span>
+      <span class="brand-name">RoomRoster</span>
+    </a>
+
+    <nav class="navbar-links">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">Cerca Camere</a>
+
+      @if (authService.isLoggedIn()) {
+        @if (authService.isCliente()) {
+          <a routerLink="/my-reservations" routerLinkActive="active" class="nav-item">Le Mie Prenotazioni</a>
+        }
+
+        @if (authService.isReceptionist() || authService.isAdmin()) {
+          <a routerLink="/reception" routerLinkActive="active" class="nav-item reception-badge">Dashboard Reception 🛎️</a>
+        }
+      }
+    </nav>
+
+    <div class="navbar-auth">
+      @if (authService.isLoggedIn()) {
+        <div class="user-info">
+          <span class="user-email">{{ authService.currentUserEmail() }}</span>
+          <span class="badge badge-info">{{ authService.currentUserRole() }}</span>
+        </div>
+        <button (click)="logout()" class="btn btn-secondary btn-sm">Esci</button>
+      } @else {
+        <a routerLink="/login" class="btn btn-secondary btn-sm">Accedi</a>
+        <a routerLink="/register" class="btn btn-gold btn-sm">Registrati</a>
+      }
+    </div>
+  </div>
+</header>

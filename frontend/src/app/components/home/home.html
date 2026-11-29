@@ -1,0 +1,92 @@
+<section class="hero-section">
+  <div class="hero-content">
+    <h1>Trova il tuo Soggiorno Perfetto</h1>
+    <p>Prenota direttamente con noi al miglior prezzo garantito con caparra online sicura.</p>
+
+    <!-- Modulo di Ricerca -->
+    <div class="search-card card">
+      <form (ngSubmit)="searchRooms()" class="search-form">
+        <div class="search-field">
+          <label>📅 Data Check-in</label>
+          <input type="date" [(ngModel)]="checkIn" name="checkIn" class="form-control" required />
+        </div>
+
+        <div class="search-field">
+          <label>📅 Data Check-out</label>
+          <input type="date" [(ngModel)]="checkOut" name="checkOut" class="form-control" required />
+        </div>
+
+        <div class="search-field">
+          <label>👥 Ospiti</label>
+          <input type="number" [(ngModel)]="guests" name="guests" min="1" max="10" class="form-control" required />
+        </div>
+
+        <div class="search-field">
+          <label>🛏️ Tipologia</label>
+          <select [(ngModel)]="selectedType" name="selectedType" class="form-control">
+            <option value="">Tutte le camere</option>
+            <option value="SINGOLA">Singola</option>
+            <option value="MATRIMONIALE">Matrimoniale</option>
+            <option value="SUITE">Suite Lusso</option>
+          </select>
+        </div>
+
+        <div class="search-action">
+          <button type="submit" class="btn btn-gold btn-block" [disabled]="isLoading">
+            {{ isLoading ? 'Ricerca in corso...' : '🔍 Cerca Camere' }}
+          </button>
+        </div>
+      </form>
+
+      @if (errorMessage) {
+        <div class="alert alert-danger">{{ errorMessage }}</div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Risultati della Ricerca -->
+<section class="results-section container">
+  <h2>Camere Disponibili</h2>
+  <p class="section-desc">Date selezionate: dal <strong>{{ checkIn }}</strong> al <strong>{{ checkOut }}</strong> per <strong>{{ guests }} ospiti</strong></p>
+
+  @if (isLoading) {
+    <div class="loading-state">Caricamento delle camere disponibili... ⏳</div>
+  } @else if (availableRooms.length === 0 && hasSearched) {
+    <div class="empty-state card">
+      <p>😔 Nessuna camera disponibile per le date e i parametri selezionati.</p>
+      <small>Prova a cambiare le date o a ridurre il numero di ospiti.</small>
+    </div>
+  } @else {
+    <div class="rooms-grid">
+      @for (room of availableRooms; track room.id) {
+        <div class="room-card card">
+          <div class="room-header">
+            <span class="room-badge" [ngClass]="getRoomBadgeClass(room.type)">{{ room.type }}</span>
+            <span class="room-number">Camera {{ room.number }}</span>
+          </div>
+
+          <div class="room-body">
+            <h3>{{ room.type === 'SUITE' ? 'Suite Presidenziale' : (room.type === 'MATRIMONIALE' ? 'Camera Matrimoniale Comfort' : 'Camera Singola Standard') }}</h3>
+            <p class="room-desc">{{ room.description || 'Stanza confortevole dotata di Wi-Fi gratuito, climatizzatore e bagno privato.' }}</p>
+            <div class="room-features">
+              <span>👥 Max {{ room.maxGuests }} Ospiti</span>
+              <span>📶 Wi-Fi Alta Velocità</span>
+              <span>❄️ Climatizzata</span>
+            </div>
+          </div>
+
+          <div class="room-footer">
+            <div class="price-container">
+              <span class="price">{{ room.priceForNight }} €</span>
+              <span class="per-night">/ a notte</span>
+            </div>
+            <button (click)="goToBooking(room)" class="btn btn-primary">
+              Prenota Ora ➔
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
