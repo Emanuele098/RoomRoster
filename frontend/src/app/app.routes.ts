@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
+  { path: 'admin', component: AdminComponent, canActivate: [authGuard, adminGuard] },
   { path: 'booking/:id', component: BookingComponent, canActivate: [authGuard] },
   { path: 'pagamento-riuscito', component: PaymentSuccessComponent },
   { path: 'pagamento-annullato', component: PaymentCancelComponent },

@@ -1,6 +1,9 @@
 package com.example.roomroster.service;
 
+import com.example.roomroster.exception.ResourceNotFoundException;
+import com.example.roomroster.model.entity.PaymentStatus;
 import com.example.roomroster.model.entity.Reservation;
+import com.example.roomroster.model.entity.StayStatus;
 import com.example.roomroster.repository.ReservationRepo;
 import com.stripe.Stripe;
 import com.stripe.model.Refund;
@@ -28,22 +31,27 @@ public class PaymentService {
         this.reservationRepo = reservationRepo;
     }
 
-    // Inizializza la chiave segreta di Stripe all'avvio dell'applicazione
     @PostConstruct
     public void init() {
         Stripe.apiKey = secretKey;
     }
 
-    // Crea la sessione di pagamento per la caparra confirmatoria
     public String createCheckoutSession(Long reservationId, Long userId) throws Exception {
         Reservation reservation = reservationRepo.findById(reservationId)
-                .orElseThrow(() -> new IllegalStateException("Prenotazione non trovata: " + reservationId));
+                .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
 
         if (!reservation.getUser().getId().equals(userId)) {
             throw new IllegalStateException("Non sei autorizzato a pagare questa prenotazione");
         }
 
-        // Stripe richiede l'importo espresso in centesimi (es. 87.00€ -> 8700 centesimi)
+        if (reservation.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new IllegalStateException("La caparra per questa prenotazione è già stata pagata");
+        }
+
+        if (reservation.getStayStatus() == StayStatus.CANCELLATA) {
+            throw new IllegalStateException("Impossibile pagare una prenotazione cancellata");
+        }
+
         long amountInCents = BigDecimal.valueOf(reservation.getDepositAmount())
                 .multiply(BigDecimal.valueOf(100)).longValue();
 
@@ -67,7 +75,6 @@ public class PaymentService {
                                 )
                                 .build()
                 )
-                // Metadati fondamentali che Stripe ci restituirà nel Webhook
                 .putMetadata("reservationId", String.valueOf(reservationId))
                 .putMetadata("userId", String.valueOf(userId))
                 .build();
@@ -76,7 +83,6 @@ public class PaymentService {
         return session.getUrl();
     }
 
-    // Esegue il rimborso tramite Stripe (in caso di cancellazione valida)
     public String refundPayment(String stripeId) throws Exception {
         RefundCreateParams params = RefundCreateParams.builder()
                 .setPaymentIntent(stripeId)

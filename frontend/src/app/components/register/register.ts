@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { RegisterRequest, Role } from '../../models/auth.model';
+import { RegisterRequest } from '../../models/auth.model';
 
 @Component({
   selector: 'app-register',
@@ -20,8 +20,7 @@ export class RegisterComponent {
     name: '',
     surname: '',
     email: '',
-    password: '',
-    role: 'CLIENTE'
+    password: ''
   };
 
   isLoading = false;
@@ -32,13 +31,9 @@ export class RegisterComponent {
     this.isLoading = true;
 
     this.authService.register(this.model).subscribe({
-      next: (res) => {
+      next: () => {
         this.isLoading = false;
-        if (res.role === 'RECEPTIONIST' || res.role === 'AMMINISTRATORE') {
-          this.router.navigate(['/reception']);
-        } else {
-          this.router.navigate(['/']);
-        }
+        this.router.navigate(['/']);
       },
       error: (err) => {
         this.isLoading = false;

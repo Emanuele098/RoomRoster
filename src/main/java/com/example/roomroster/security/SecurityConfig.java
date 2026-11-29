@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/webhook/**").permitAll()
                         .requestMatchers("/api/rooms/available").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("AMMINISTRATORE")
                         .requestMatchers("/api/reception/**").hasAnyRole("RECEPTIONIST", "AMMINISTRATORE")
                         .anyRequest().authenticated()
                 )

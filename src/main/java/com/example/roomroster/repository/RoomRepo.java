@@ -17,6 +17,9 @@ import java.util.Optional;
 @Repository
 public interface RoomRepo extends JpaRepository<Room, Long> {
 
+    // Verifica se esiste già una camera con lo stesso numero (per evitare duplicati)
+    boolean existsByRoomNumber(String roomNumber);
+
     // Ricerca per tipologia o stato di pulizia
     List<Room> findByType(RoomType type);
     List<Room> findByCleaningStatus(CleaningStatus cleaningStatus);

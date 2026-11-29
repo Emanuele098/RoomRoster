@@ -13,7 +13,6 @@ public class Register {
     private String surname;
     private String email;
     private String password;
-    private Role role;
 
     public Register() {}
 
@@ -23,7 +22,7 @@ public class Register {
         entity.setSurname(this.surname);
         entity.setEmail(this.email);
         entity.setPassword(passwordHash);
-        entity.setRole(this.role != null ? this.role : Role.CLIENTE);
+        entity.setRole(Role.CLIENTE);
         return entity;
     }
 }

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,7 +32,6 @@ public class PaymentController {
 
         Event event;
         try {
-            // Verifica crittografica che la richiesta provenga realmente da Stripe
             event = Webhook.constructEvent(payload, signature, webhookSecret);
         } catch (SignatureVerificationException e) {
             log.warn("Firma webhook Stripe non valida: {}", e.getMessage());
@@ -40,7 +40,6 @@ public class PaymentController {
 
         log.info("Ricevuto evento Stripe: {}", event.getType());
 
-        // Gestione dell'evento di completamento pagamento
         if ("checkout.session.completed".equals(event.getType())) {
             try {
                 Session session = (Session) event.getDataObjectDeserializer().getObject().orElse(null);
@@ -53,13 +52,14 @@ public class PaymentController {
                     reservationService.confirmPayment(reservationId, stripeId);
                 } else {
                     log.error("Sessione o metadati nulli nell'evento Stripe");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Dati sessione mancanti");
                 }
             } catch (Exception e) {
                 log.error("Errore durante l'elaborazione del checkout Stripe: {}", e.getMessage(), e);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Errore interno elaborazione webhook");
             }
         }
 
-        // Risponde 200 OK a Stripe per confermare che l'evento è stato ricevuto
         return ResponseEntity.ok("ok");
     }
 }

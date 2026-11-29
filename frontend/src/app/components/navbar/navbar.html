@@ -9,26 +9,30 @@
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">Cerca Camere</a>
 
       @if (authService.isLoggedIn()) {
-        @if (authService.isCliente()) {
-          <a routerLink="/my-reservations" routerLinkActive="active" class="nav-item">Le Mie Prenotazioni</a>
-        }
+      @if (authService.isCliente()) {
+      <a routerLink="/my-reservations" routerLinkActive="active" class="nav-item">Le Mie Prenotazioni</a>
+      }
 
-        @if (authService.isReceptionist() || authService.isAdmin()) {
-          <a routerLink="/reception" routerLinkActive="active" class="nav-item reception-badge">Dashboard Reception 🛎️</a>
-        }
+      @if (authService.isReceptionist() || authService.isAdmin()) {
+      <a routerLink="/reception" routerLinkActive="active" class="nav-item reception-badge">Dashboard Reception 🛎️</a>
+      }
+
+      @if (authService.isAdmin()) {
+      <a routerLink="/admin" routerLinkActive="active" class="nav-item">Pannello Admin ⚙️</a>
+      }
       }
     </nav>
 
     <div class="navbar-auth">
       @if (authService.isLoggedIn()) {
-        <div class="user-info">
-          <span class="user-email">{{ authService.currentUserEmail() }}</span>
-          <span class="badge badge-info">{{ authService.currentUserRole() }}</span>
-        </div>
-        <button (click)="logout()" class="btn btn-secondary btn-sm">Esci</button>
+      <div class="user-info">
+        <span class="user-email">{{ authService.currentUserEmail() }}</span>
+        <span class="badge badge-info">{{ authService.currentUserRole() }}</span>
+      </div>
+      <button (click)="logout()" class="btn btn-secondary btn-sm">Esci</button>
       } @else {
-        <a routerLink="/login" class="btn btn-secondary btn-sm">Accedi</a>
-        <a routerLink="/register" class="btn btn-gold btn-sm">Registrati</a>
+      <a routerLink="/login" class="btn btn-secondary btn-sm">Accedi</a>
+      <a routerLink="/register" class="btn btn-gold btn-sm">Registrati</a>
       }
     </div>
   </div>

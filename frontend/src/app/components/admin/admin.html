@@ -1,0 +1,145 @@
+<div class="container" style="padding: 2rem 0;">
+  <h2>Pannello Amministratore ⚙️</h2>
+  <p class="text-muted">Gestione dello staff (Receptionist) e del catalogo camere dell'hotel.</p>
+
+  @if (successMessage) {
+  <div class="alert alert-success">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+  <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  <div class="tabs-nav">
+    <button class="tab-btn" [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">
+      👥 Gestione Utenti & Ruoli ({{ users.length }})
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
+      🏨 Gestione Camere ({{ rooms.length }})
+    </button>
+  </div>
+
+  <!-- TAB 1: LISTA UTENTI E ASSEGNAZIONE RUOLO RECEPTIONIST -->
+  @if (activeTab === 'users') {
+  <div class="card">
+    <h3>Elenco Utenti Registrati</h3>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nome e Cognome</th>
+          <th>Email</th>
+          <th>Ruolo Attuale</th>
+          <th>Azione</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (u of users; track u.id) {
+        <tr>
+          <td>#{{ u.id }}</td>
+          <td><strong>{{ u.name }} {{ u.surname }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>
+                  <span class="badge"
+                        [ngClass]="{
+                      'badge-danger': u.role === 'AMMINISTRATORE',
+                      'badge-warning': u.role === 'RECEPTIONIST',
+                      'badge-info': u.role === 'CLIENTE'
+                    }">
+                    {{ u.role }}
+                  </span>
+          </td>
+          <td>
+            @if (u.role === 'CLIENTE') {
+            <button (click)="changeRole(u, 'RECEPTIONIST')" class="btn btn-gold btn-sm">
+              Nomina Receptionist 🛎️
+            </button>
+            } @else if (u.role === 'RECEPTIONIST') {
+            <button (click)="changeRole(u, 'CLIENTE')" class="btn btn-secondary btn-sm">
+              Revoca a Cliente
+            </button>
+            } @else {
+            <span class="text-muted">Amministratore</span>
+            }
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- TAB 2: AGGIUNTA E RIMOZIONE CAMERE -->
+  @if (activeTab === 'rooms') {
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <h3>Aggiungi Nuova Camera</h3>
+    <form (ngSubmit)="addRoom()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <div class="form-group">
+        <label>Numero Camera</label>
+        <input type="text" [(ngModel)]="newRoom.roomNumber" name="roomNumber" class="form-control" placeholder="es. 301" required />
+      </div>
+
+      <div class="form-group">
+        <label>Tipologia</label>
+        <select [(ngModel)]="newRoom.type" name="type" class="form-control">
+          <option value="SINGOLA">Singola</option>
+          <option value="MATRIMONIALE">Matrimoniale</option>
+          <option value="SUITE">Suite</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Prezzo / Notte (€)</label>
+        <input type="number" [(ngModel)]="newRoom.priceForNight" name="priceForNight" class="form-control" min="1" required />
+      </div>
+
+      <div class="form-group">
+        <label>Max Ospiti</label>
+        <input type="number" [(ngModel)]="newRoom.maxGuests" name="maxGuests" class="form-control" min="1" max="10" required />
+      </div>
+
+      <div class="form-group">
+        <label>Descrizione</label>
+        <input type="text" [(ngModel)]="newRoom.description" name="description" class="form-control" placeholder="Vista mare, balcone..." />
+      </div>
+
+      <button type="submit" class="btn btn-gold">Crea Camera +</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Camere Attive in Struttura</h3>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>Numero</th>
+          <th>Tipologia</th>
+          <th>Prezzo / Notte</th>
+          <th>Max Ospiti</th>
+          <th>Stato Pulizia</th>
+          <th>Descrizione</th>
+          <th>Azione</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (r of rooms; track r.id) {
+        <tr>
+          <td><strong>{{ r.roomNumber }}</strong></td>
+          <td>{{ r.type }}</td>
+          <td>{{ r.priceForNight }} €</td>
+          <td>{{ r.maxGuests }}</td>
+          <td><span class="badge badge-info">{{ r.cleaningStatus }}</span></td>
+          <td>{{ r.description || '-' }}</td>
+          <td>
+            <button (click)="removeRoom(r.id)" class="btn btn-danger btn-sm">Elimina</button>
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+</div>
