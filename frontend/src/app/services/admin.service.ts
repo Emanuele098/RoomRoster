@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Role } from '../models/auth.model';
 import { RoomType } from '../models/room.model';
+import { PaymentStatus, StayStatus } from '../models/reservation.model';
 
 export interface UsersResponse {
   id: number;
@@ -18,6 +19,30 @@ export interface RoomRequest {
   priceForNight: number;
   maxGuests: number;
   description?: string;
+}
+
+export interface AdminReservationResponse {
+  id: number;
+  guestName: string;
+  guestEmail: string;
+  roomId: number;
+  roomNumber: string;
+  roomType: RoomType;
+  checkIn: string;
+  checkOut: string;
+  guestsCount: number;
+  extraServices: string[];
+  totalPrice: number;
+  depositAmount: number;
+  paymentStatus: PaymentStatus;
+  stayStatus: StayStatus;
+}
+
+export interface AdminReservationUpdateRequest {
+  roomId: number;
+  checkIn: string;
+  checkOut: string;
+  guestsCount: number;
 }
 
 @Injectable({
@@ -37,6 +62,10 @@ export class AdminService {
     return this.http.put<UsersResponse>(`${this.apiUrl}/users/${userId}/role`, null, { params });
   }
 
+  deleteUser(userId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/users/${userId}`);
+  }
+
   getAllRooms(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/rooms`);
   }
@@ -47,5 +76,21 @@ export class AdminService {
 
   deleteRoom(roomId: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/rooms/${roomId}`);
+  }
+
+  getAllReservations(): Observable<AdminReservationResponse[]> {
+    return this.http.get<AdminReservationResponse[]>(`${this.apiUrl}/reservations`);
+  }
+
+  updateReservation(reservationId: number, payload: AdminReservationUpdateRequest): Observable<AdminReservationResponse> {
+    return this.http.put<AdminReservationResponse>(`${this.apiUrl}/reservations/${reservationId}`, payload);
+  }
+
+  cancelReservation(reservationId: number): Observable<AdminReservationResponse> {
+    return this.http.put<AdminReservationResponse>(`${this.apiUrl}/reservations/${reservationId}/cancel`, null);
+  }
+
+  deleteReservation(reservationId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/reservations/${reservationId}`);
   }
 }

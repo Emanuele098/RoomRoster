@@ -1,5 +1,7 @@
 package com.example.roomroster.controller;
 
+import com.example.roomroster.model.dto.AdminReservationResponse;
+import com.example.roomroster.model.dto.AdminReservationUpdateRequest;
 import com.example.roomroster.model.dto.RoomRequest;
 import com.example.roomroster.model.dto.UsersResponse;
 import com.example.roomroster.model.entity.Role;
@@ -34,6 +36,14 @@ public class AdminController {
         return ResponseEntity.ok(adminService.updateUserRole(userId, role, currentAdmin.getId()));
     }
 
+    @DeleteMapping("/users/{userId}")
+    public ResponseEntity<Void> deleteUser(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal Users currentAdmin) {
+        adminService.deleteUser(userId, currentAdmin.getId());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/rooms")
     public ResponseEntity<List<Room>> getAllRooms() {
         return ResponseEntity.ok(adminService.getAllRooms());
@@ -47,6 +57,29 @@ public class AdminController {
     @DeleteMapping("/rooms/{roomId}")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long roomId) {
         adminService.deleteRoom(roomId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/reservations")
+    public ResponseEntity<List<AdminReservationResponse>> getAllReservations() {
+        return ResponseEntity.ok(adminService.getAllReservations());
+    }
+
+    @PutMapping("/reservations/{reservationId}")
+    public ResponseEntity<AdminReservationResponse> updateReservation(
+            @PathVariable Long reservationId,
+            @RequestBody AdminReservationUpdateRequest request) {
+        return ResponseEntity.ok(adminService.updateReservationByAdmin(reservationId, request));
+    }
+
+    @PutMapping("/reservations/{reservationId}/cancel")
+    public ResponseEntity<AdminReservationResponse> cancelReservation(@PathVariable Long reservationId) {
+        return ResponseEntity.ok(adminService.cancelReservationByAdmin(reservationId));
+    }
+
+    @DeleteMapping("/reservations/{reservationId}")
+    public ResponseEntity<Void> deleteReservation(@PathVariable Long reservationId) {
+        adminService.deleteReservation(reservationId);
         return ResponseEntity.noContent().build();
     }
 }

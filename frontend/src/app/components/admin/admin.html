@@ -1,6 +1,8 @@
-<div class="container" style="padding: 2rem 0;">
-  <h2>Pannello Amministratore ⚙️</h2>
-  <p class="text-muted">Gestione dello staff (Receptionist) e del catalogo camere dell'hotel.</p>
+<div class="container admin-container">
+  <div class="admin-header">
+    <h2>Pannello Amministratore ⚙️</h2>
+    <p>Gestione dello staff (Receptionist), del catalogo camere e supervisione di tutte le prenotazioni.</p>
+  </div>
 
   @if (successMessage) {
   <div class="alert alert-success">{{ successMessage }}</div>
@@ -9,16 +11,23 @@
   <div class="alert alert-danger">{{ errorMessage }}</div>
   }
 
-  <div class="tabs-nav">
-    <button class="tab-btn" [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">
-      👥 Gestione Utenti & Ruoli ({{ users.length }})
+  <!-- Tab di navigazione -->
+  <div class="admin-tabs">
+    <button class="admin-tab-btn" [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">
+      <span>👥 Gestione Utenti & Ruoli</span>
+      <span class="tab-count">{{ users.length }}</span>
     </button>
-    <button class="tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
-      🏨 Gestione Camere ({{ rooms.length }})
+    <button class="admin-tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
+      <span>🏨 Gestione Camere</span>
+      <span class="tab-count">{{ rooms.length }}</span>
+    </button>
+    <button class="admin-tab-btn" [class.active]="activeTab === 'reservations'" (click)="activeTab = 'reservations'">
+      <span>📅 Gestione Prenotazioni</span>
+      <span class="tab-count">{{ reservations.length }}</span>
     </button>
   </div>
 
-  <!-- TAB 1: LISTA UTENTI E ASSEGNAZIONE RUOLO RECEPTIONIST -->
+  <!-- TAB 1: LISTA UTENTI, RUOLI ED ELIMINAZIONE -->
   @if (activeTab === 'users') {
   <div class="card">
     <h3>Elenco Utenti Registrati</h3>
@@ -30,7 +39,7 @@
           <th>Nome e Cognome</th>
           <th>Email</th>
           <th>Ruolo Attuale</th>
-          <th>Azione</th>
+          <th>Azioni</th>
         </tr>
         </thead>
         <tbody>
@@ -51,15 +60,25 @@
           </td>
           <td>
             @if (u.role === 'CLIENTE') {
-            <button (click)="changeRole(u, 'RECEPTIONIST')" class="btn btn-gold btn-sm">
-              Nomina Receptionist 🛎️
-            </button>
+            <div class="action-buttons">
+              <button (click)="changeRole(u, 'RECEPTIONIST')" class="btn btn-gold btn-sm">
+                Nomina Receptionist 🛎️
+              </button>
+              <button (click)="removeUser(u)" class="btn btn-danger btn-sm">
+                Elimina
+              </button>
+            </div>
             } @else if (u.role === 'RECEPTIONIST') {
-            <button (click)="changeRole(u, 'CLIENTE')" class="btn btn-secondary btn-sm">
-              Revoca a Cliente
-            </button>
+            <div class="action-buttons">
+              <button (click)="changeRole(u, 'CLIENTE')" class="btn btn-secondary btn-sm">
+                Revoca a Cliente
+              </button>
+              <button (click)="removeUser(u)" class="btn btn-danger btn-sm">
+                Elimina
+              </button>
+            </div>
             } @else {
-            <span class="text-muted">Amministratore</span>
+            <span class="text-muted">Account Protetto</span>
             }
           </td>
         </tr>
@@ -134,6 +153,181 @@
           <td>{{ r.description || '-' }}</td>
           <td>
             <button (click)="removeRoom(r.id)" class="btn btn-danger btn-sm">Elimina</button>
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- TAB 3: GESTIONE PRENOTAZIONI -->
+  @if (activeTab === 'reservations') {
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Prenotazioni Totali</span>
+      <span class="kpi-value">{{ reservations.length }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Attive / In Soggiorno</span>
+      <span class="kpi-value success">{{ activeReservationsCount }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Incasso Confermato</span>
+      <span class="kpi-value gold">{{ totalCollectedDeposits | number:'1.2-2' }} €</span>
+    </div>
+  </div>
+
+  <!-- Pannello di modifica prenotazione -->
+  @if (editingReservation) {
+  <div class="card edit-box">
+    <div class="edit-box-header">
+      <h3 style="margin-bottom: 0;">
+        Modifica Prenotazione #{{ editingReservation.id }} — {{ editingReservation.guestName }}
+      </h3>
+      <button type="button" (click)="closeEditReservation()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
+    </div>
+
+    <form (ngSubmit)="saveReservationEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <div class="form-group">
+        <label>Camera Assegnata</label>
+        <select [(ngModel)]="editForm.roomId" name="editRoomId" class="form-control" required>
+          @for (room of rooms; track room.id) {
+          <option [ngValue]="room.id">
+            Camera {{ room.roomNumber }} ({{ room.type }} - {{ room.priceForNight }}€/notte, max {{ room.maxGuests }} osp.)
+          </option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Check-In</label>
+        <input type="date" [(ngModel)]="editForm.checkIn" name="editCheckIn" class="form-control" required />
+      </div>
+
+      <div class="form-group">
+        <label>Check-Out</label>
+        <input type="date" [(ngModel)]="editForm.checkOut" name="editCheckOut" class="form-control" required />
+      </div>
+
+      <div class="form-group">
+        <label>Numero Ospiti</label>
+        <input type="number" [(ngModel)]="editForm.guestsCount" name="editGuestsCount" class="form-control" min="1" max="10" required />
+      </div>
+
+      <div class="action-buttons" style="margin-bottom: 18px;">
+        <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+        <button type="button" (click)="closeEditReservation()" class="btn btn-secondary">Annulla</button>
+      </div>
+    </form>
+  </div>
+  }
+
+  <div class="card">
+    <div class="filters-bar">
+      <h3 style="margin-bottom: 0;">Tutte le Prenotazioni</h3>
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          placeholder="Cerca ospite, email, camera o #ID..."
+          class="form-control filter-search" />
+
+        <select [(ngModel)]="statusFilter" class="form-control filter-select">
+          <option value="ALL">Tutti gli stati</option>
+          <option value="CONFERMATA">Confermate</option>
+          <option value="CHECKED_IN">In Soggiorno (Checked-In)</option>
+          <option value="CHECKED_OUT">Concluse (Checked-Out)</option>
+          <option value="CANCELLATA">Cancellate</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Ospite</th>
+          <th>Camera</th>
+          <th>Date Soggiorno</th>
+          <th>Totale / Caparra</th>
+          <th>Pagamento</th>
+          <th>Stato</th>
+          <th>Azioni</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (res of filteredReservations; track res.id) {
+        <tr>
+          <td>#{{ res.id }}</td>
+          <td>
+            <div class="guest-cell">
+              <strong>{{ res.guestName }}</strong>
+              <span class="guest-sub">{{ res.guestEmail }}</span>
+            </div>
+          </td>
+          <td>
+            <strong>Camera {{ res.roomNumber }}</strong>
+            <div class="guest-sub">{{ res.roomType }} ({{ res.guestsCount }} osp.)</div>
+          </td>
+          <td>
+            <div>{{ res.checkIn }} → {{ res.checkOut }}</div>
+            @if (res.extraServices.length > 0) {
+            <div class="guest-sub">Extra: {{ res.extraServices.join(', ') }}</div>
+            }
+          </td>
+          <td>
+            <strong>{{ res.totalPrice }} €</strong>
+            <div class="guest-sub">Caparra: {{ res.depositAmount }} €</div>
+          </td>
+          <td>
+                  <span class="badge"
+                        [ngClass]="{
+                      'badge-success': res.paymentStatus === 'PAID',
+                      'badge-warning': res.paymentStatus === 'UNPAID',
+                      'badge-info': res.paymentStatus === 'REFUNDED'
+                    }">
+                    {{ res.paymentStatus }}
+                  </span>
+          </td>
+          <td>
+                  <span class="badge"
+                        [ngClass]="{
+                      'badge-info': res.stayStatus === 'CONFERMATA',
+                      'badge-success': res.stayStatus === 'CHECKED_IN',
+                      'badge-warning': res.stayStatus === 'CHECKED_OUT',
+                      'badge-danger': res.stayStatus === 'CANCELLATA'
+                    }">
+                    {{ res.stayStatus }}
+                  </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              @if (res.stayStatus === 'CONFERMATA' || res.stayStatus === 'CHECKED_IN') {
+              <button (click)="openEditReservation(res)" class="btn btn-gold btn-sm">
+                Modifica
+              </button>
+              }
+              @if (res.stayStatus === 'CONFERMATA') {
+              <button (click)="cancelReservation(res)" class="btn btn-secondary btn-sm">
+                Annulla
+              </button>
+              }
+              @if (res.stayStatus === 'CANCELLATA' || res.stayStatus === 'CHECKED_OUT') {
+              <button (click)="removeReservation(res)" class="btn btn-danger btn-sm">
+                Elimina
+              </button>
+              }
+            </div>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">
+            Nessuna prenotazione trovata con i filtri selezionati.
           </td>
         </tr>
         }

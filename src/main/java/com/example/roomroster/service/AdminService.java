@@ -1,28 +1,37 @@
 package com.example.roomroster.service;
 
 import com.example.roomroster.exception.ResourceNotFoundException;
+import com.example.roomroster.model.dto.AdminReservationResponse;
+import com.example.roomroster.model.dto.AdminReservationUpdateRequest;
 import com.example.roomroster.model.dto.RoomRequest;
 import com.example.roomroster.model.dto.UsersResponse;
-import com.example.roomroster.model.entity.CleaningStatus;
-import com.example.roomroster.model.entity.Role;
-import com.example.roomroster.model.entity.Room;
-import com.example.roomroster.model.entity.Users;
+import com.example.roomroster.model.entity.*;
 import com.example.roomroster.repository.ReservationRepo;
 import com.example.roomroster.repository.RoomRepo;
 import com.example.roomroster.repository.UsersRepo;
 import lombok.AllArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
 @AllArgsConstructor
 public class AdminService {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminService.class);
+
     private final UsersRepo usersRepo;
     private final RoomRepo roomRepo;
     private final ReservationRepo reservationRepo;
+    private final PaymentService paymentService;
+    private final EmailService emailService;
+
+    // ==================== GESTIONE UTENTI ====================
 
     @Transactional(readOnly = true)
     public List<UsersResponse> getAllUsers() {
@@ -51,6 +60,32 @@ public class AdminService {
         usersRepo.save(user);
         return UsersResponse.fromEntity(user);
     }
+
+    @Transactional
+    public void deleteUser(Long userId, Long currentAdminId) {
+        if (userId.equals(currentAdminId)) {
+            throw new IllegalStateException("Non puoi eliminare il tuo stesso account amministratore");
+        }
+
+        Users user = usersRepo.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utente non trovato: " + userId));
+
+        if (user.getRole() == Role.AMMINISTRATORE) {
+            throw new IllegalStateException("Non puoi eliminare un altro amministratore");
+        }
+
+        boolean hasActiveReservations = reservationRepo.findByUserId(userId).stream()
+                .anyMatch(r -> r.getStayStatus() == StayStatus.CONFERMATA || r.getStayStatus() == StayStatus.CHECKED_IN);
+
+        if (hasActiveReservations) {
+            throw new IllegalStateException("Impossibile eliminare l'utente: ha prenotazioni attive o in corso");
+        }
+
+        reservationRepo.deleteAll(reservationRepo.findByUserId(userId));
+        usersRepo.delete(user);
+    }
+
+    // ==================== GESTIONE CAMERE ====================
 
     @Transactional(readOnly = true)
     public List<Room> getAllRooms() {
@@ -93,5 +128,116 @@ public class AdminService {
         }
 
         roomRepo.delete(room);
+    }
+
+    // ==================== GESTIONE PRENOTAZIONI ====================
+
+    @Transactional(readOnly = true)
+    public List<AdminReservationResponse> getAllReservations() {
+        return reservationRepo.findAll(Sort.by(Sort.Direction.DESC, "id")).stream()
+                .map(AdminReservationResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public AdminReservationResponse updateReservationByAdmin(Long reservationId, AdminReservationUpdateRequest request) {
+        Reservation reservation = reservationRepo.findById(reservationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
+
+        if (reservation.getStayStatus() == StayStatus.CANCELLATA || reservation.getStayStatus() == StayStatus.CHECKED_OUT) {
+            throw new IllegalStateException("Non puoi modificare una prenotazione già cancellata o conclusa");
+        }
+        if (request.getCheckIn() == null || request.getCheckOut() == null) {
+            throw new IllegalArgumentException("Le date di check-in e check-out sono obbligatorie");
+        }
+        if (!request.getCheckIn().isBefore(request.getCheckOut())) {
+            throw new IllegalArgumentException("La data di check-in deve precedere la data di check-out");
+        }
+        if (request.getGuestsCount() == null || request.getGuestsCount() <= 0) {
+            throw new IllegalArgumentException("Il numero di ospiti deve essere almeno 1");
+        }
+
+        Room targetRoom = roomRepo.findByIdForUpdate(request.getRoomId())
+                .orElseThrow(() -> new ResourceNotFoundException("Camera non trovata: " + request.getRoomId()));
+
+        if (request.getGuestsCount() > targetRoom.getMaxGuests()) {
+            throw new IllegalArgumentException("La camera " + targetRoom.getRoomNumber() + " ospita al massimo " + targetRoom.getMaxGuests() + " ospiti");
+        }
+
+        // Controllo anti-overbooking escludendo la prenotazione corrente
+        List<Reservation> roomReservations = reservationRepo.findByRoomId(targetRoom.getId());
+        for (Reservation existing : roomReservations) {
+            if (!existing.getId().equals(reservationId) && existing.getStayStatus() != StayStatus.CANCELLATA) {
+                if (request.getCheckIn().isBefore(existing.getCheckOut()) && request.getCheckOut().isAfter(existing.getCheckIn())) {
+                    throw new IllegalStateException("La camera " + targetRoom.getRoomNumber() + " è già occupata nelle date selezionate");
+                }
+            }
+        }
+
+        long nights = ChronoUnit.DAYS.between(request.getCheckIn(), request.getCheckOut());
+        float roomCost = nights * targetRoom.getPriceForNight();
+
+        float servicesCost = 0.0f;
+        if (reservation.getExtraServices() != null) {
+            for (AdditionalService s : reservation.getExtraServices()) {
+                servicesCost += s.getPrice();
+            }
+        }
+
+        float newTotalPrice = roomCost + servicesCost;
+        float newDepositAmount = Math.round(newTotalPrice * 0.30f * 100.0f) / 100.0f;
+
+        reservation.setRoom(targetRoom);
+        reservation.setCheckIn(request.getCheckIn());
+        reservation.setCheckOut(request.getCheckOut());
+        reservation.setGuestsCount(request.getGuestsCount());
+        reservation.setTotalPrice(newTotalPrice);
+        reservation.setDepositAmount(newDepositAmount);
+
+        reservationRepo.save(reservation);
+        log.info("Prenotazione {} aggiornata dall'amministratore", reservationId);
+        return AdminReservationResponse.fromEntity(reservation);
+    }
+
+    @Transactional
+    public AdminReservationResponse cancelReservationByAdmin(Long reservationId) {
+        Reservation reservation = reservationRepo.findById(reservationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
+
+        if (reservation.getStayStatus() == StayStatus.CANCELLATA) {
+            throw new IllegalStateException("La prenotazione è già stata cancellata");
+        }
+        if (reservation.getStayStatus() == StayStatus.CHECKED_IN || reservation.getStayStatus() == StayStatus.CHECKED_OUT) {
+            throw new IllegalStateException("Impossibile annullare una prenotazione già in corso o completata");
+        }
+
+        if (reservation.getPaymentStatus() == PaymentStatus.PAID && reservation.getStripeId() != null) {
+            try {
+                paymentService.refundPayment(reservation.getStripeId());
+                reservation.setPaymentStatus(PaymentStatus.REFUNDED);
+                log.info("Rimborso Stripe completato da Admin per prenotazione {}", reservationId);
+            } catch (Exception e) {
+                log.error("Rimborso Stripe fallito per prenotazione {}: {}", reservationId, e.getMessage());
+                throw new IllegalStateException("Errore durante il rimborso della caparra su Stripe, riprova più tardi");
+            }
+        }
+
+        reservation.setStayStatus(StayStatus.CANCELLATA);
+        reservationRepo.save(reservation);
+        emailService.sendCancellationNotice(reservation);
+
+        return AdminReservationResponse.fromEntity(reservation);
+    }
+
+    @Transactional
+    public void deleteReservation(Long reservationId) {
+        Reservation reservation = reservationRepo.findById(reservationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
+
+        if (reservation.getStayStatus() == StayStatus.CONFERMATA || reservation.getStayStatus() == StayStatus.CHECKED_IN) {
+            throw new IllegalStateException("Puoi eliminare solo prenotazioni già CANCELLATE o CHECKED_OUT");
+        }
+
+        reservationRepo.delete(reservation);
     }
 }

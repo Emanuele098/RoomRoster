@@ -25,11 +25,32 @@
 
     <div class="navbar-auth">
       @if (authService.isLoggedIn()) {
-      <div class="user-info">
-        <span class="user-email">{{ authService.currentUserEmail() }}</span>
-        <span class="badge badge-info">{{ authService.currentUserRole() }}</span>
+      <div class="user-pill">
+        <div class="user-avatar"
+             [ngClass]="{
+                 'avatar-admin': authService.isAdmin(),
+                 'avatar-reception': authService.isReceptionist(),
+                 'avatar-client': authService.isCliente()
+               }">
+          {{ userInitial }}
+        </div>
+
+        <div class="user-details">
+          <span class="user-email">{{ authService.currentUserEmail() }}</span>
+          <span class="role-tag"
+                [ngClass]="{
+                    'role-admin': authService.isAdmin(),
+                    'role-reception': authService.isReceptionist(),
+                    'role-client': authService.isCliente()
+                  }">
+              {{ authService.currentUserRole() }}
+            </span>
+        </div>
       </div>
-      <button (click)="logout()" class="btn btn-secondary btn-sm">Esci</button>
+
+      <button (click)="logout()" class="btn-logout" title="Disconnetti">
+        Esci ↪
+      </button>
       } @else {
       <a routerLink="/login" class="btn btn-secondary btn-sm">Accedi</a>
       <a routerLink="/register" class="btn btn-gold btn-sm">Registrati</a>

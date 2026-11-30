@@ -11,10 +11,11 @@
 .navbar-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 14px 20px;
+  padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 
 .navbar-brand {
@@ -33,7 +34,6 @@
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.5px;
-  background: linear-space;
   color: #fbbf24;
 }
 
@@ -57,30 +57,131 @@
 
 .reception-badge {
   background-color: #1e3a8a;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
   color: #ffffff !important;
+  font-weight: 600;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.reception-badge:hover {
+  background-color: #1d4ed8;
 }
 
 .navbar-auth {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
-.user-info {
+/* Pillola Profilo Utente */
+.user-pill {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-size: 12px;
+  align-items: center;
+  gap: 10px;
+  background-color: rgba(30, 41, 59, 0.85);
+  border: 1px solid #334155;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.avatar-admin {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+
+.avatar-reception {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+}
+
+.avatar-client {
+  background: linear-gradient(135deg, #14b8a6, #0f766e);
+}
+
+.user-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .user-email {
-  color: #94a3b8;
+  color: #f1f5f9;
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badge Ruolo compatto */
+.role-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.role-admin {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+.role-reception {
+  background-color: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.role-client {
+  background-color: rgba(45, 212, 191, 0.18);
+  color: #2dd4bf;
+  border: 1px solid rgba(45, 212, 191, 0.4);
+}
+
+/* Pulsante Esci moderno */
+.btn-logout {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  border: 1px solid #334155;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-logout:hover {
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
 }
 
 .btn-sm {
-  padding: 6px 14px;
+  padding: 7px 16px;
   font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .user-email {
+    display: none;
+  }
 }
