@@ -35,11 +35,11 @@ public interface RoomRepo extends JpaRepository<Room, Long> {
         WHERE r.maxGuests >= :guests
         AND (:type IS NULL OR r.type = :type)
         AND r.id NOT IN (
-            SELECT res.room.id FROM Reservation res
-            WHERE res.stayStatus != 'CANCELLATA'
-            AND res.checkIn < :checkOut
-            AND res.checkOut > :checkIn
-        )
+                     SELECT res.room.id FROM Reservation res
+                     WHERE res.stayStatus NOT IN ('CANCELLATA', 'CHECKED_OUT')
+                     AND res.checkIn < :checkOut
+                     AND res.checkOut > :checkIn
+                 )
     """)
     List<Room> findAvailableRooms(
             @Param("checkIn") LocalDate checkIn,

@@ -231,4 +231,8 @@ export class ReceptionComponent implements OnInit {
       default: return 'badge-secondary';
     }
   }
+
+  isRoomOccupied(room: RoomResponse): boolean {
+      return Boolean(room.number && this.inHouseGuests.some(guest => guest.roomNumber === room.number));
+    }
 }

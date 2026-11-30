@@ -293,7 +293,9 @@ public class AdminService {
 
         List<Reservation> roomReservations = reservationRepo.findByRoomId(targetRoom.getId());
         for (Reservation existing : roomReservations) {
-            if (!existing.getId().equals(reservationId) && existing.getStayStatus() != StayStatus.CANCELLATA) {
+            if (!existing.getId().equals(reservationId)
+                    && existing.getStayStatus() != StayStatus.CANCELLATA
+                    && existing.getStayStatus() != StayStatus.CHECKED_OUT) {
                 if (request.getCheckIn().isBefore(existing.getCheckOut()) && request.getCheckOut().isAfter(existing.getCheckIn())) {
                     throw new IllegalStateException("La camera " + targetRoom.getRoomNumber() + " è già occupata nelle date selezionate");
                 }

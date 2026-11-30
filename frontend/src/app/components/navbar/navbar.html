@@ -9,11 +9,11 @@
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">Cerca Camere</a>
 
       @if (authService.isLoggedIn()) {
-      @if (authService.isCliente()) {
+      @if (authService.isCliente() || authService.isAdmin()) {
       <a routerLink="/my-reservations" routerLinkActive="active" class="nav-item">Le Mie Prenotazioni</a>
       }
 
-      @if (authService.isReceptionist()) {
+      @if (authService.isReceptionist() || authService.isAdmin()) {
       <a routerLink="/reception" routerLinkActive="active" class="nav-item reception-badge">Dashboard Reception 🛎️</a>
       }
 

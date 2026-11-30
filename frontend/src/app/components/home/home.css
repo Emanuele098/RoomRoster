@@ -97,6 +97,7 @@
 }
 
 .badge-gold { background: #fef3c7; color: #92400e; }
+.badge-secondary { background: #f1f5f9; color: #334155; }
 
 .room-body h3 {
   font-size: 18px;

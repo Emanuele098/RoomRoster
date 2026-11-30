@@ -319,15 +319,24 @@
     <div class="room-status-card card">
       <div class="room-status-header">
         <h4>Camera {{ room.number }}</h4>
+        @if (isRoomOccupied(room)) {
+        <span class="badge badge-danger">OCCUPATA 🛌</span>
+        } @else {
         <span class="badge" [ngClass]="getCleaningBadgeClass(room.cleaningStatus)">
-              {{ room.cleaningStatus }}
-            </span>
+            {{ room.cleaningStatus }}
+          </span>
+        }
       </div>
 
       <p class="room-type-text">{{ room.type }} • Max {{ room.maxGuests }} ospiti</p>
       <p class="room-price-text">Tariffa: {{ room.priceForNight }} € / notte</p>
 
       <div class="cleaning-actions">
+        @if (isRoomOccupied(room)) {
+        <span class="actions-label" style="color: #991b1b; font-weight: 600;">
+            Ospite attualmente in camera (Check-out richiesto prima della pulizia)
+          </span>
+        } @else {
         <span class="actions-label">Cambia stato:</span>
         <div class="btn-group">
           <button (click)="changeCleaningStatus(room.id, 'PULITA')" class="btn btn-sm btn-success" [disabled]="room.cleaningStatus === 'PULITA'">
@@ -340,6 +349,7 @@
             Da Pulire ❌
           </button>
         </div>
+        }
       </div>
     </div>
     }

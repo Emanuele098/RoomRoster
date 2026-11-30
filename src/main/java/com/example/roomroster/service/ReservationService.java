@@ -63,7 +63,7 @@ public class ReservationService {
 
         List<Reservation> existingReservations = reservationRepo.findByRoomId(room.getId());
         for (Reservation res : existingReservations) {
-            if (res.getStayStatus() != StayStatus.CANCELLATA) {
+            if (res.getStayStatus() != StayStatus.CANCELLATA && res.getStayStatus() != StayStatus.CHECKED_OUT) {
                 if (request.getCheckIn().isBefore(res.getCheckOut()) && request.getCheckOut().isAfter(res.getCheckIn())) {
                     throw new IllegalStateException("La camera è già occupata per le date selezionate");
                 }
