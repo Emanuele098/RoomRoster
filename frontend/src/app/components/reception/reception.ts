@@ -16,10 +16,18 @@ export class ReceptionComponent implements OnInit {
   private receptionService = inject(ReceptionService);
   private cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'arrivals' | 'departures' | 'rooms' = 'arrivals';
+  activeTab: 'arrivals' | 'inHouse' | 'departures' | 'rooms' = 'arrivals';
   selectedDate: string = '';
 
+  // Ricerca rapida QR Code
+  qrSearchCode: string = '';
+  searchedReservation?: ReservationResponse;
+
+  // Ultimo check-in effettuato (per permettere saldo immediato al banco)
+  lastCheckedIn?: ReservationResponse;
+
   arrivals: ReservationResponse[] = [];
+  inHouseGuests: ReservationResponse[] = [];
   departures: ReservationResponse[] = [];
   rooms: RoomResponse[] = [];
 
@@ -27,7 +35,6 @@ export class ReceptionComponent implements OnInit {
   successMessage = '';
   errorMessage = '';
 
-  // Dati dell'ultimo checkout completato
   lastCheckOut?: CheckOutResponse;
 
   ngOnInit(): void {
@@ -37,6 +44,7 @@ export class ReceptionComponent implements OnInit {
 
   loadAllData(): void {
     this.loadArrivals();
+    this.loadInHouseGuests();
     this.loadDepartures();
     this.loadRooms();
   }
@@ -47,8 +55,21 @@ export class ReceptionComponent implements OnInit {
         this.arrivals = data;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: () => {
         this.errorMessage = 'Errore nel caricamento degli arrivi';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadInHouseGuests(): void {
+    this.receptionService.getInHouseGuests().subscribe({
+      next: (data) => {
+        this.inHouseGuests = data;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.errorMessage = 'Errore nel caricamento degli ospiti in struttura';
         this.cdr.detectChanges();
       }
     });
@@ -60,7 +81,7 @@ export class ReceptionComponent implements OnInit {
         this.departures = data;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: () => {
         this.errorMessage = 'Errore nel caricamento delle partenze';
         this.cdr.detectChanges();
       }
@@ -73,7 +94,7 @@ export class ReceptionComponent implements OnInit {
         this.rooms = data;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: () => {
         this.errorMessage = 'Errore nel caricamento delle camere';
         this.cdr.detectChanges();
       }
@@ -85,15 +106,44 @@ export class ReceptionComponent implements OnInit {
     this.loadDepartures();
   }
 
+  searchByQrCode(): void {
+    if (!this.qrSearchCode.trim()) return;
+    this.clearMessages();
+    this.receptionService.lookupByCode(this.qrSearchCode).subscribe({
+      next: (res) => {
+        this.searchedReservation = res;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.searchedReservation = undefined;
+        this.errorMessage = err.error?.message || 'Prenotazione non trovata per il codice inserito.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  clearQrSearch(): void {
+    this.qrSearchCode = '';
+    this.searchedReservation = undefined;
+    this.cdr.detectChanges();
+  }
+
   performCheckIn(reservationId: number): void {
     this.clearMessages();
     this.receptionService.checkIn(reservationId).subscribe({
       next: (res) => {
         this.successMessage = `Check-in completato con successo per Camera ${res.roomNumber}!`;
+        if (res.paymentStatus !== 'FULLY_PAID') {
+          this.lastCheckedIn = res;
+        }
+        if (this.searchedReservation?.id === res.id) {
+          this.searchedReservation = res;
+        }
         this.loadAllData();
       },
       error: (err) => {
         this.errorMessage = err.error?.message || 'Impossibile effettuare il check-in. Verifica lo stato della camera.';
+        this.cdr.detectChanges();
       }
     });
   }
@@ -104,10 +154,45 @@ export class ReceptionComponent implements OnInit {
       next: (res) => {
         this.lastCheckOut = res;
         this.successMessage = `Check-out effettuato per Camera ${res.roomNumber}. Camera impostata a DA PULIRE.`;
+        if (this.searchedReservation?.id === res.reservationId) {
+          this.searchedReservation = { ...this.searchedReservation, stayStatus: res.stayStatus, paymentStatus: res.paymentStatus };
+        }
         this.loadAllData();
       },
       error: (err) => {
         this.errorMessage = err.error?.message || 'Impossibile effettuare il check-out.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  registerBalancePaid(reservationId: number): void {
+    if (!confirm('Confermi di aver incassato in hotel il saldo rimanente della prenotazione?')) {
+      return;
+    }
+
+    this.clearMessages();
+    this.receptionService.settleBalance(reservationId).subscribe({
+      next: (updated) => {
+        this.successMessage = `Saldo finale registrato con successo per la prenotazione #${updated.id} (Camera ${updated.roomNumber})!`;
+        if (this.searchedReservation?.id === updated.id) {
+          this.searchedReservation = updated;
+        }
+        if (this.lastCheckedIn?.id === updated.id) {
+          this.lastCheckedIn = undefined;
+        }
+        if (this.lastCheckOut?.reservationId === updated.id) {
+          this.lastCheckOut = {
+            ...this.lastCheckOut,
+            remainingBalance: 0,
+            paymentStatus: updated.paymentStatus
+          };
+        }
+        this.loadAllData();
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.message || 'Impossibile registrare il saldo.';
+        this.cdr.detectChanges();
       }
     });
   }
@@ -119,16 +204,23 @@ export class ReceptionComponent implements OnInit {
         this.successMessage = `Camera ${room.number || roomId} aggiornata a: ${newStatus}`;
         this.loadRooms();
       },
-      error: (err) => {
+      error: () => {
         this.errorMessage = 'Errore nell\'aggiornamento dello stato pulizia.';
+        this.cdr.detectChanges();
       }
     });
+  }
+
+  getRemainingAmount(res: ReservationResponse): number {
+    if (res.paymentStatus === 'FULLY_PAID') return 0;
+    return Math.round((res.totalPrice - res.depositAmount) * 100) / 100;
   }
 
   private clearMessages(): void {
     this.successMessage = '';
     this.errorMessage = '';
     this.lastCheckOut = undefined;
+    this.lastCheckedIn = undefined;
   }
 
   getCleaningBadgeClass(status?: CleaningStatus): string {

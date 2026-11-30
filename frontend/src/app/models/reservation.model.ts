@@ -1,6 +1,6 @@
 import { RoomType, CleaningStatus } from './room.model';
 
-export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
+export type PaymentStatus = 'UNPAID' | 'PAID' | 'FULLY_PAID' | 'REFUNDED';
 export type StayStatus = 'CONFERMATA' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLATA';
 
 export interface ReservationRequest {
@@ -32,6 +32,7 @@ export interface CheckOutResponse {
   totalPrice: number;
   depositPaid: number;
   remainingBalance: number;
+  paymentStatus: PaymentStatus;
   stayStatus: StayStatus;
   roomCleaningStatus: CleaningStatus;
 }

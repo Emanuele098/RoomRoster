@@ -5,59 +5,72 @@
   </div>
 
   @if (errorMessage) {
-    <div class="alert alert-danger">{{ errorMessage }}</div>
+  <div class="alert alert-danger">
+    {{ errorMessage }}
+    <div style="margin-top: 10px;">
+      <a routerLink="/" class="btn btn-secondary btn-sm">← Torna alla Ricerca Camere</a>
+    </div>
+  </div>
   }
 
+  @if (isLoadingRoom) {
+  <div class="card" style="text-align: center; padding: 2rem;">
+    Verifica disponibilità camera in corso... ⏳
+  </div>
+  } @else if (room) {
   <div class="booking-layout">
     <!-- Colonna Sinistra: Dettagli e Servizi Extra -->
     <div class="booking-main">
-      <!-- Dettaglio Soggiorno -->
       <div class="card mb-4">
         <h3>Camera Selezionata</h3>
-        @if (room) {
-          <div class="room-summary">
-            <div class="room-title">
-              <h4>Camera {{ room.number }} - {{ room.type }}</h4>
-              <span class="badge badge-info">{{ room.maxGuests }} Ospiti Max</span>
+        <div class="room-summary">
+          <div class="room-title">
+            <h4>Camera {{ room.number }} - {{ room.type }}</h4>
+            <span class="badge badge-info">{{ room.maxGuests }} Ospiti Max</span>
+          </div>
+          <div class="dates-grid">
+            <div class="date-box">
+              <span class="date-label">Check-in</span>
+              <span class="date-val">{{ checkIn }}</span>
             </div>
-            <div class="dates-grid">
-              <div class="date-box">
-                <span class="date-label">Check-in</span>
-                <span class="date-val">{{ checkIn }}</span>
-              </div>
-              <div class="date-box">
-                <span class="date-label">Check-out</span>
-                <span class="date-val">{{ checkOut }}</span>
-              </div>
-              <div class="date-box">
-                <span class="date-label">Durata</span>
-                <span class="date-val">{{ nights }} Notti</span>
-              </div>
+            <div class="date-box">
+              <span class="date-label">Check-out</span>
+              <span class="date-val">{{ checkOut }}</span>
+            </div>
+            <div class="date-box">
+              <span class="date-label">Durata</span>
+              <span class="date-val">{{ nights }} Notti ({{ guests }} osp.)</span>
             </div>
           </div>
-        }
+        </div>
       </div>
 
-      <!-- Upselling Servizi Extra -->
+      @if (availableServices.length > 0) {
       <div class="card">
         <h3>Servizi Aggiuntivi per il tuo Soggiorno</h3>
         <p class="text-muted">Aggiungi comfort alla tua vacanza selezionando uno o più servizi extra:</p>
 
         <div class="services-list">
           @for (service of availableServices; track service.id) {
-            <label class="service-item" [class.selected]="service.selected">
-              <input type="checkbox" [(ngModel)]="service.selected" />
-              <div class="service-info">
-                <div class="service-name">
-                  <strong>{{ service.name }}</strong>
-                  <span class="service-price">+ {{ service.price }} €</span>
-                </div>
-                <p class="service-desc">{{ service.description }}</p>
+          <label class="service-item" [class.selected]="service.selected">
+            <input type="checkbox" [(ngModel)]="service.selected" />
+            <div class="service-info">
+              <div class="service-name">
+                <strong>{{ service.name }}</strong>
+                <span class="service-price">
+                        + {{ service.price }} € {{ getServiceUnitLabel(service.pricingType) }}
+                        @if (service.pricingType !== 'PER_STAY') {
+                          <small>(Totale: {{ calculateServiceTotal(service) }} €)</small>
+                        }
+                      </span>
               </div>
-            </label>
+              <p class="service-desc">{{ service.description }}</p>
+            </div>
+          </label>
           }
         </div>
       </div>
+      }
     </div>
 
     <!-- Colonna Destra: Box Totale e Pagamento -->
@@ -67,15 +80,15 @@
         <hr class="divider" />
 
         <div class="price-row">
-          <span>Camera ({{ nights }} notti × {{ room?.priceForNight }} €)</span>
+          <span>Camera ({{ nights }} notti × {{ room.priceForNight }} €)</span>
           <span>{{ roomTotal }} €</span>
         </div>
 
         @if (servicesTotal > 0) {
-          <div class="price-row">
-            <span>Servizi Aggiuntivi</span>
-            <span>+ {{ servicesTotal }} €</span>
-          </div>
+        <div class="price-row">
+          <span>Servizi Aggiuntivi</span>
+          <span>+ {{ servicesTotal }} €</span>
+        </div>
         }
 
         <hr class="divider" />
@@ -90,7 +103,7 @@
             <span>Caparra Online (30%)</span>
             <strong class="deposit-val">{{ depositAmount }} €</strong>
           </div>
-          <small class="deposit-note">Il saldo rimanente di <strong>{{ totalPrice - depositAmount }} €</strong> verrà pagato comodamente all'arrivo in reception.</small>
+          <small class="deposit-note">Il saldo rimanente di <strong>{{ (totalPrice - depositAmount) | number:'1.2-2' }} €</strong> verrà pagato comodamente all'arrivo in reception.</small>
         </div>
 
         <button (click)="confirmAndPay()" class="btn btn-gold btn-block pay-btn" [disabled]="isLoading">
@@ -103,4 +116,5 @@
       </div>
     </div>
   </div>
+  }
 </div>

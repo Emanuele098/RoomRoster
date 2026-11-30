@@ -1,7 +1,7 @@
 <div class="container admin-container">
   <div class="admin-header">
     <h2>Pannello Amministratore ⚙️</h2>
-    <p>Gestione dei clienti, dello staff (Receptionist), del catalogo camere e supervisione di tutte le prenotazioni.</p>
+    <p>Gestione dei clienti, dello staff (Receptionist), del catalogo camere, dei servizi extra e supervisione di tutte le prenotazioni.</p>
   </div>
 
   @if (successMessage) {
@@ -20,12 +20,17 @@
       <span>🏨 Gestione Camere</span>
       <span class="tab-count">{{ rooms.length }}</span>
     </button>
+    <button class="admin-tab-btn" [class.active]="activeTab === 'services'" (click)="activeTab = 'services'">
+      <span>✨ Servizi Extra</span>
+      <span class="tab-count">{{ services.length }}</span>
+    </button>
     <button class="admin-tab-btn" [class.active]="activeTab === 'reservations'" (click)="activeTab = 'reservations'">
       <span>📅 Gestione Prenotazioni</span>
       <span class="tab-count">{{ reservations.length }}</span>
     </button>
   </div>
 
+  <!-- ==================== TAB 1: CLIENTI & RECEPTIONIST ==================== -->
   @if (activeTab === 'users') {
   <div class="card" style="margin-bottom: 2rem;">
     <div class="filters-bar">
@@ -201,6 +206,7 @@
   </div>
   }
 
+  <!-- ==================== TAB 2: GESTIONE CAMERE ==================== -->
   @if (activeTab === 'rooms') {
   <div class="card" style="margin-bottom: 1.5rem;">
     <h3>Aggiungi Nuova Camera</h3>
@@ -229,7 +235,7 @@
         <label>Descrizione</label>
         <input type="text" [(ngModel)]="newRoom.description" name="description" class="form-control" placeholder="Vista mare, balcone..." />
       </div>
-      <button type="submit" class="btn btn-gold">Crea Camera +</button>
+      <button type="submit" class="btn btn-gold" style="margin-bottom: 18px;">Crea Camera +</button>
     </form>
   </div>
 
@@ -266,6 +272,113 @@
   </div>
   }
 
+  <!-- ==================== TAB 3: SERVIZI EXTRA ==================== -->
+  @if (activeTab === 'services') {
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <h3>Aggiungi Nuovo Servizio Extra</h3>
+    <form (ngSubmit)="addService()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <div class="form-group">
+        <label>Nome Servizio</label>
+        <input type="text" [(ngModel)]="newService.name" name="svcName" class="form-control" placeholder="es. Colazione a Buffet" required />
+      </div>
+      <div class="form-group">
+        <label>Prezzo (€)</label>
+        <input type="number" [(ngModel)]="newService.price" name="svcPrice" class="form-control" min="1" step="0.5" required />
+      </div>
+      <div class="form-group">
+        <label>Modalità Calcolo</label>
+        <select [(ngModel)]="newService.pricingType" name="svcPricingType" class="form-control">
+          <option value="PER_STAY">Fisso a Soggiorno</option>
+          <option value="PER_NIGHT">Per Notte</option>
+          <option value="PER_PERSON_PER_NIGHT">Per Persona / Notte</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descrizione</label>
+        <input type="text" [(ngModel)]="newService.description" name="svcDescription" class="form-control" placeholder="Breve descrizione..." />
+      </div>
+      <button type="submit" class="btn btn-gold" style="margin-bottom: 18px;">Crea Servizio +</button>
+    </form>
+  </div>
+
+  @if (editingService) {
+  <div class="card edit-box">
+    <div class="edit-box-header">
+      <h4 style="margin: 0;">Modifica Servizio — {{ editingService.name }}</h4>
+      <button type="button" (click)="closeEditService()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
+    </div>
+    <form (ngSubmit)="saveServiceEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <div class="form-group">
+        <label>Nome Servizio</label>
+        <input type="text" [(ngModel)]="editServiceForm.name" name="editSvcName" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <label>Prezzo (€)</label>
+        <input type="number" [(ngModel)]="editServiceForm.price" name="editSvcPrice" class="form-control" min="1" step="0.5" required />
+      </div>
+      <div class="form-group">
+        <label>Modalità Calcolo</label>
+        <select [(ngModel)]="editServiceForm.pricingType" name="editSvcPricingType" class="form-control">
+          <option value="PER_STAY">Fisso a Soggiorno</option>
+          <option value="PER_NIGHT">Per Notte</option>
+          <option value="PER_PERSON_PER_NIGHT">Per Persona / Notte</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descrizione</label>
+        <input type="text" [(ngModel)]="editServiceForm.description" name="editSvcDescription" class="form-control" />
+      </div>
+      <div class="action-buttons" style="margin-bottom: 18px;">
+        <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+        <button type="button" (click)="closeEditService()" class="btn btn-secondary">Annulla</button>
+      </div>
+    </form>
+  </div>
+  }
+
+  <div class="card">
+    <h3>Catalogo Servizi Extra Attivi</h3>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>N.</th>
+          <th>Nome</th>
+          <th>Tariffa</th>
+          <th>Modalità Calcolo</th>
+          <th>Descrizione</th>
+          <th>Azioni</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (svc of services; track svc.id; let idx = $index) {
+        <tr>
+          <td>{{ idx + 1 }}</td>
+          <td><strong>{{ svc.name }}</strong></td>
+          <td>{{ svc.price }} €</td>
+          <td><span class="badge badge-info">{{ getPricingTypeLabel(svc.pricingType) }}</span></td>
+          <td>{{ svc.description || '-' }}</td>
+          <td>
+            <div class="action-buttons">
+              <button (click)="openEditService(svc)" class="btn btn-gold btn-sm">Modifica</button>
+              <button (click)="removeService(svc)" class="btn btn-danger btn-sm">Elimina</button>
+            </div>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 20px; color: var(--text-muted);">
+            Nessun servizio extra configurato. Aggiungine uno dal modulo qui sopra.
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  }
+
+  <!-- ==================== TAB 4: GESTIONE PRENOTAZIONI ==================== -->
   @if (activeTab === 'reservations') {
   <div class="kpi-grid">
     <div class="kpi-card">
@@ -372,10 +485,10 @@
           </td>
           <td>
                   <span class="badge" [ngClass]="{
-                    'badge-success': res.paymentStatus === 'PAID',
+                    'badge-success': res.paymentStatus === 'PAID' || res.paymentStatus === 'FULLY_PAID',
                     'badge-warning': res.paymentStatus === 'UNPAID',
                     'badge-info': res.paymentStatus === 'REFUNDED'
-                  }">{{ res.paymentStatus }}</span>
+                  }">{{ res.paymentStatus === 'FULLY_PAID' ? 'SALDATO (100%)' : res.paymentStatus }}</span>
           </td>
           <td>
                   <span class="badge" [ngClass]="{

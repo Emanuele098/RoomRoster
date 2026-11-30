@@ -20,33 +20,43 @@ public class ReceptionController {
 
     private final ReceptionService receptionService;
 
-    // 1. Arrivi del giorno (es. ?date=2026-12-01 oppure default oggi)
     @GetMapping("/arrivals")
     public ResponseEntity<List<ReservationResponse>> getArrivals(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.ok(receptionService.getTodayArrivals(date));
     }
 
-    // 2. Partenze del giorno
+    @GetMapping("/in-house")
+    public ResponseEntity<List<ReservationResponse>> getInHouseGuests() {
+        return ResponseEntity.ok(receptionService.getInHouseGuests());
+    }
+
     @GetMapping("/departures")
     public ResponseEntity<List<ReservationResponse>> getDepartures(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.ok(receptionService.getTodayDepartures(date));
     }
 
-    // 3. Esegui Check-in
+    @GetMapping("/lookup")
+    public ResponseEntity<ReservationResponse> lookupByCode(@RequestParam String code) {
+        return ResponseEntity.ok(receptionService.findByTicketCode(code));
+    }
+
     @PostMapping("/check-in/{reservationId}")
     public ResponseEntity<ReservationResponse> checkIn(@PathVariable Long reservationId) {
         return ResponseEntity.ok(receptionService.checkIn(reservationId));
     }
 
-    // 4. Esegui Check-out
     @PostMapping("/check-out/{reservationId}")
     public ResponseEntity<CheckOutResponse> checkOut(@PathVariable Long reservationId) {
         return ResponseEntity.ok(receptionService.checkOut(reservationId));
     }
 
-    // 5. Aggiorna stato pulizia camera (es. ?status=PULITA / IN_PULIZIA / DA_PULIRE)
+    @PostMapping("/settle-balance/{reservationId}")
+    public ResponseEntity<ReservationResponse> settleBalance(@PathVariable Long reservationId) {
+        return ResponseEntity.ok(receptionService.settleRemainingBalance(reservationId));
+    }
+
     @PutMapping("/rooms/{roomId}/cleaning-status")
     public ResponseEntity<Room> updateCleaningStatus(
             @PathVariable Long roomId,
@@ -54,7 +64,6 @@ public class ReceptionController {
         return ResponseEntity.ok(receptionService.updateCleaningStatus(roomId, status));
     }
 
-    // 6. Elenco completo di tutte le camere e loro stato pulizia
     @GetMapping("/rooms")
     public ResponseEntity<List<Room>> getAllRooms() {
         return ResponseEntity.ok(receptionService.getAllRooms());

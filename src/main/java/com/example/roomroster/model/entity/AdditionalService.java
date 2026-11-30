@@ -15,20 +15,32 @@ public class AdditionalService {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Nome del servizio (es. "Ingresso Spa", "Parcheggio Coperto", "Colazione in Camera")
     @Column(nullable = false, length = 100)
     private String name;
 
-    // Costo del servizio
     @Column(nullable = false)
     private Float price;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pricing_type", length = 30)
+    private ServicePricingType pricingType = ServicePricingType.PER_NIGHT;
 
     @Column(length = 500)
     private String description;
 
-    public AdditionalService(String name, Float price, String description) {
+    public AdditionalService(String name, Float price, ServicePricingType pricingType, String description) {
         this.name = name;
         this.price = price;
+        this.pricingType = pricingType != null ? pricingType : ServicePricingType.PER_NIGHT;
         this.description = description;
+    }
+
+    public float calculateCost(long nights, int guests) {
+        ServicePricingType mode = this.pricingType != null ? this.pricingType : ServicePricingType.PER_STAY;
+        return switch (mode) {
+            case PER_NIGHT -> this.price * nights;
+            case PER_PERSON_PER_NIGHT -> this.price * nights * guests;
+            case PER_STAY -> this.price;
+        };
     }
 }

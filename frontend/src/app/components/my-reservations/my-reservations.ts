@@ -77,11 +77,16 @@ export class MyReservationsComponent implements OnInit {
   }
 
   getPaymentBadgeClass(status: string): string {
-    switch (status) {
-      case 'PAID': return 'badge-success';
-      case 'UNPAID': return 'badge-warning';
-      case 'REFUNDED': return 'badge-danger';
-      default: return 'badge-secondary';
+      switch (status) {
+        case 'PAID':
+        case 'FULLY_PAID':
+          return 'badge-success';
+        case 'UNPAID':
+          return 'badge-warning';
+        case 'REFUNDED':
+          return 'badge-danger';
+        default:
+          return 'badge-secondary';
+      }
     }
-  }
 }

@@ -1,17 +1,18 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReservationService } from '../../services/reservation.service';
 import { AuthService } from '../../services/auth.service';
 import { RoomService } from '../../services/room.service';
+import { AdditionalServiceService } from '../../services/additional-service.service';
 import { RoomResponse } from '../../models/room.model';
-import { AdditionalService } from '../../models/service.model';
+import { AdditionalService, ServicePricingType } from '../../models/service.model';
 
 @Component({
   selector: 'app-booking',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './booking.html',
   styleUrl: './booking.css'
 })
@@ -21,6 +22,7 @@ export class BookingComponent implements OnInit {
   private reservationService = inject(ReservationService);
   private authService = inject(AuthService);
   private roomService = inject(RoomService);
+  private additionalServiceService = inject(AdditionalServiceService);
   private cdr = inject(ChangeDetectorRef);
 
   roomId!: number;
@@ -31,18 +33,16 @@ export class BookingComponent implements OnInit {
   room?: RoomResponse;
   nights: number = 1;
 
-  // Servizi aggiuntivi disponibili per l'upselling
-  availableServices: (AdditionalService & { selected: boolean })[] = [
-    { id: 1, name: 'Colazione a Buffet', price: 15, description: 'Colazione continentale dolce e salata servita ogni mattina', selected: false },
-    { id: 2, name: 'Ingresso Spa & Benessere', price: 35, description: 'Percorso benessere di 2 ore con sauna, idromassaggio e tisaneria', selected: false },
-    { id: 3, name: 'Parcheggio Coperto', price: 10, description: 'Posto auto custodito nel garage privato dell\'hotel', selected: false }
-  ];
+  availableServices: (AdditionalService & { selected: boolean })[] = [];
 
+  isLoadingRoom = true;
   isLoading = false;
   errorMessage = '';
 
   ngOnInit(): void {
     this.roomId = Number(this.route.snapshot.paramMap.get('id'));
+    this.loadServices();
+
     this.route.queryParams.subscribe(params => {
       this.checkIn = params['checkIn'] || '';
       this.checkOut = params['checkOut'] || '';
@@ -57,36 +57,74 @@ export class BookingComponent implements OnInit {
     if (this.checkIn && this.checkOut) {
       const d1 = new Date(this.checkIn);
       const d2 = new Date(this.checkOut);
-      const diffTime = Math.abs(d2.getTime() - d1.getTime());
+      const diffTime = d2.getTime() - d1.getTime();
       this.nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
     }
   }
 
-  private loadRoomInfo(): void {
-    // Cerca la camera tra quelle disponibili
-    this.roomService.findAvailableRooms(this.checkIn, this.checkOut, this.guests).subscribe({
-      next: (rooms) => {
-        this.room = rooms.find(r => r.id === this.roomId) || {
-          id: this.roomId,
-          number: '101',
-          type: 'SINGOLA',
-          priceForNight: 80,
-          maxGuests: this.guests
-        };
+  private loadServices(): void {
+    this.additionalServiceService.getAllServices().subscribe({
+      next: (services) => {
+        this.availableServices = services.map(s => ({ ...s, selected: false }));
         this.cdr.detectChanges();
       },
       error: () => {
-        // Fallback default
-        this.room = {
-          id: this.roomId,
-          number: '101',
-          type: 'SINGOLA',
-          priceForNight: 80,
-          maxGuests: this.guests
-        };
+        this.availableServices = [];
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private loadRoomInfo(): void {
+    if (!this.checkIn || !this.checkOut) {
+      this.isLoadingRoom = false;
+      this.room = undefined;
+      this.errorMessage = 'Date di soggiorno mancanti. Torna alla ricerca per selezionare check-in e check-out.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.isLoadingRoom = true;
+    this.errorMessage = '';
+
+    this.roomService.findAvailableRooms(this.checkIn, this.checkOut, this.guests).subscribe({
+      next: (rooms) => {
+        const found = rooms.find(r => r.id === this.roomId);
+        if (!found) {
+          this.room = undefined;
+          this.errorMessage = 'La camera selezionata non è più disponibile per le date o il numero di ospiti scelti.';
+        } else {
+          this.room = found;
+        }
+        this.isLoadingRoom = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.room = undefined;
+        this.isLoadingRoom = false;
+        this.errorMessage = 'Errore nel caricamento dei dettagli della camera. Riprova più tardi.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  getServiceUnitLabel(type?: ServicePricingType): string {
+    switch (type) {
+      case 'PER_NIGHT': return '/ notte';
+      case 'PER_PERSON_PER_NIGHT': return '/ persona / notte';
+      default: return '/ soggiorno';
+    }
+  }
+
+  calculateServiceTotal(service: AdditionalService): number {
+    switch (service.pricingType) {
+      case 'PER_NIGHT':
+        return service.price * this.nights;
+      case 'PER_PERSON_PER_NIGHT':
+        return service.price * this.nights * this.guests;
+      default:
+        return service.price;
+    }
   }
 
   get roomTotal(): number {
@@ -96,7 +134,7 @@ export class BookingComponent implements OnInit {
   get servicesTotal(): number {
     return this.availableServices
       .filter(s => s.selected)
-      .reduce((sum, s) => sum + s.price, 0);
+      .reduce((sum, s) => sum + this.calculateServiceTotal(s), 0);
   }
 
   get totalPrice(): number {
@@ -108,6 +146,10 @@ export class BookingComponent implements OnInit {
   }
 
   confirmAndPay(): void {
+    if (!this.room) {
+      return;
+    }
+
     if (!this.authService.isLoggedIn()) {
       alert('Effettua il login per completare la prenotazione.');
       this.router.navigate(['/login']);
@@ -129,24 +171,23 @@ export class BookingComponent implements OnInit {
       serviceIds: selectedServiceIds
     };
 
-    // 1. Crea la prenotazione nel backend
     this.reservationService.createReservation(request).subscribe({
       next: (reservation) => {
-        // 2. Avvia la sessione di checkout Stripe
         this.reservationService.checkout(reservation.id).subscribe({
           next: (checkoutRes) => {
-            // Reindirizza il browser direttamente a Stripe
             window.location.href = checkoutRes.checkoutUrl;
           },
-          error: (err) => {
+          error: () => {
             this.isLoading = false;
             this.errorMessage = 'Prenotazione creata ma errore nell\'avvio del pagamento Stripe.';
+            this.cdr.detectChanges();
           }
         });
       },
       error: (err) => {
         this.isLoading = false;
         this.errorMessage = err.error?.message || 'Impossibile completare la prenotazione. La camera potrebbe essere già occupata.';
+        this.cdr.detectChanges();
       }
     });
   }

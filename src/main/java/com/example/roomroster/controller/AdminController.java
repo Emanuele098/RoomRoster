@@ -1,10 +1,7 @@
 package com.example.roomroster.controller;
 
-import com.example.roomroster.model.dto.AdminReservationResponse;
-import com.example.roomroster.model.dto.AdminReservationUpdateRequest;
-import com.example.roomroster.model.dto.Register;
-import com.example.roomroster.model.dto.RoomRequest;
-import com.example.roomroster.model.dto.UsersResponse;
+import com.example.roomroster.model.dto.*;
+import com.example.roomroster.model.entity.AdditionalService;
 import com.example.roomroster.model.entity.Role;
 import com.example.roomroster.model.entity.Room;
 import com.example.roomroster.model.entity.Users;
@@ -71,6 +68,29 @@ public class AdminController {
     @DeleteMapping("/rooms/{roomId}")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long roomId) {
         adminService.deleteRoom(roomId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/services")
+    public ResponseEntity<List<AdditionalService>> getAllServices() {
+        return ResponseEntity.ok(adminService.getAllServices());
+    }
+
+    @PostMapping("/services")
+    public ResponseEntity<AdditionalService> createService(@RequestBody AdditionalServiceRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createService(request));
+    }
+
+    @PutMapping("/services/{serviceId}")
+    public ResponseEntity<AdditionalService> updateService(
+            @PathVariable Long serviceId,
+            @RequestBody AdditionalServiceRequest request) {
+        return ResponseEntity.ok(adminService.updateService(serviceId, request));
+    }
+
+    @DeleteMapping("/services/{serviceId}")
+    public ResponseEntity<Void> deleteService(@PathVariable Long serviceId) {
+        adminService.deleteService(serviceId);
         return ResponseEntity.noContent().build();
     }
 

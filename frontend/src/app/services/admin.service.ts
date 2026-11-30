@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { RegisterRequest, Role } from '../models/auth.model';
 import { RoomType } from '../models/room.model';
 import { PaymentStatus, StayStatus } from '../models/reservation.model';
+import { AdditionalService, ServicePricingType } from '../models/service.model';
 
 export interface UsersResponse {
   id: number;
@@ -18,6 +19,13 @@ export interface RoomRequest {
   type: RoomType;
   priceForNight: number;
   maxGuests: number;
+  description?: string;
+}
+
+export interface AdditionalServiceRequest {
+  name: string;
+  price: number;
+  pricingType: ServicePricingType;
   description?: string;
 }
 
@@ -84,6 +92,22 @@ export class AdminService {
 
   deleteRoom(roomId: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/rooms/${roomId}`);
+  }
+
+  getAllServices(): Observable<AdditionalService[]> {
+    return this.http.get<AdditionalService[]>(`${this.apiUrl}/services`);
+  }
+
+  createService(payload: AdditionalServiceRequest): Observable<AdditionalService> {
+    return this.http.post<AdditionalService>(`${this.apiUrl}/services`, payload);
+  }
+
+  updateService(serviceId: number, payload: AdditionalServiceRequest): Observable<AdditionalService> {
+    return this.http.put<AdditionalService>(`${this.apiUrl}/services/${serviceId}`, payload);
+  }
+
+  deleteService(serviceId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/services/${serviceId}`);
   }
 
   getAllReservations(): Observable<AdminReservationResponse[]> {

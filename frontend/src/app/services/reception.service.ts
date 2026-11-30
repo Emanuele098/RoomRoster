@@ -20,6 +20,10 @@ export class ReceptionService {
     return this.http.get<ReservationResponse[]>(`${this.apiUrl}/arrivals`, { params });
   }
 
+  getInHouseGuests(): Observable<ReservationResponse[]> {
+    return this.http.get<ReservationResponse[]>(`${this.apiUrl}/in-house`);
+  }
+
   getDepartures(date?: string): Observable<ReservationResponse[]> {
     let params = new HttpParams();
     if (date) {
@@ -28,12 +32,21 @@ export class ReceptionService {
     return this.http.get<ReservationResponse[]>(`${this.apiUrl}/departures`, { params });
   }
 
+  lookupByCode(code: string): Observable<ReservationResponse> {
+    const params = new HttpParams().set('code', code);
+    return this.http.get<ReservationResponse>(`${this.apiUrl}/lookup`, { params });
+  }
+
   checkIn(reservationId: number): Observable<ReservationResponse> {
     return this.http.post<ReservationResponse>(`${this.apiUrl}/check-in/${reservationId}`, {});
   }
 
   checkOut(reservationId: number): Observable<CheckOutResponse> {
     return this.http.post<CheckOutResponse>(`${this.apiUrl}/check-out/${reservationId}`, {});
+  }
+
+  settleBalance(reservationId: number): Observable<ReservationResponse> {
+    return this.http.post<ReservationResponse>(`${this.apiUrl}/settle-balance/${reservationId}`, {});
   }
 
   updateCleaningStatus(roomId: number, status: CleaningStatus): Observable<RoomResponse> {

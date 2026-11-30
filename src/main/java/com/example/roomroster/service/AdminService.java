@@ -1,12 +1,9 @@
 package com.example.roomroster.service;
 
 import com.example.roomroster.exception.ResourceNotFoundException;
-import com.example.roomroster.model.dto.AdminReservationResponse;
-import com.example.roomroster.model.dto.AdminReservationUpdateRequest;
-import com.example.roomroster.model.dto.Register;
-import com.example.roomroster.model.dto.RoomRequest;
-import com.example.roomroster.model.dto.UsersResponse;
+import com.example.roomroster.model.dto.*;
 import com.example.roomroster.model.entity.*;
+import com.example.roomroster.repository.AdditionalServiceRepo;
 import com.example.roomroster.repository.ReservationRepo;
 import com.example.roomroster.repository.RoomRepo;
 import com.example.roomroster.repository.UsersRepo;
@@ -30,6 +27,7 @@ public class AdminService {
     private final UsersRepo usersRepo;
     private final RoomRepo roomRepo;
     private final ReservationRepo reservationRepo;
+    private final AdditionalServiceRepo additionalServiceRepo;
     private final PaymentService paymentService;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
@@ -202,6 +200,63 @@ public class AdminService {
         roomRepo.delete(room);
     }
 
+    // ==================== GESTIONE SERVIZI EXTRA ====================
+
+    @Transactional(readOnly = true)
+    public List<AdditionalService> getAllServices() {
+        return additionalServiceRepo.findAll(Sort.by(Sort.Direction.ASC, "id"));
+    }
+
+    @Transactional
+    public AdditionalService createService(AdditionalServiceRequest request) {
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new IllegalArgumentException("Il nome del servizio è obbligatorio");
+        }
+        if (request.getPrice() == null || request.getPrice() <= 0) {
+            throw new IllegalArgumentException("Il prezzo deve essere maggiore di zero");
+        }
+
+        AdditionalService service = new AdditionalService(
+                request.getName().trim(),
+                request.getPrice(),
+                request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NIGHT,
+                request.getDescription() != null ? request.getDescription().trim() : ""
+        );
+        return additionalServiceRepo.save(service);
+    }
+
+    @Transactional
+    public AdditionalService updateService(Long serviceId, AdditionalServiceRequest request) {
+        AdditionalService service = additionalServiceRepo.findById(serviceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Servizio extra non trovato: " + serviceId));
+
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new IllegalArgumentException("Il nome del servizio è obbligatorio");
+        }
+        if (request.getPrice() == null || request.getPrice() <= 0) {
+            throw new IllegalArgumentException("Il prezzo deve essere maggiore di zero");
+        }
+
+        service.setName(request.getName().trim());
+        service.setPrice(request.getPrice());
+        service.setPricingType(request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NIGHT);
+        service.setDescription(request.getDescription() != null ? request.getDescription().trim() : "");
+
+        return additionalServiceRepo.save(service);
+    }
+
+    @Transactional
+    public void deleteService(Long serviceId) {
+        AdditionalService service = additionalServiceRepo.findById(serviceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Servizio extra non trovato: " + serviceId));
+
+        if (reservationRepo.existsByExtraServiceId(serviceId)) {
+            throw new IllegalStateException("Impossibile eliminare il servizio: è già associato a una o più prenotazioni");
+        }
+
+        additionalServiceRepo.delete(service);
+    }
+
     // ==================== GESTIONE PRENOTAZIONI ====================
 
     @Transactional(readOnly = true)
@@ -251,7 +306,7 @@ public class AdminService {
         float servicesCost = 0.0f;
         if (reservation.getExtraServices() != null) {
             for (AdditionalService s : reservation.getExtraServices()) {
-                servicesCost += s.getPrice();
+                servicesCost += s.calculateCost(nights, request.getGuestsCount());
             }
         }
 
@@ -263,7 +318,7 @@ public class AdminService {
         reservation.setCheckOut(request.getCheckOut());
         reservation.setGuestsCount(request.getGuestsCount());
         reservation.setTotalPrice(newTotalPrice);
-        if (reservation.getPaymentStatus() != PaymentStatus.PAID) {
+        if (reservation.getPaymentStatus() == PaymentStatus.UNPAID) {
             reservation.setDepositAmount(newDepositAmount);
         }
 
@@ -284,7 +339,8 @@ public class AdminService {
             throw new IllegalStateException("Impossibile annullare una prenotazione già in corso o completata");
         }
 
-        if (reservation.getPaymentStatus() == PaymentStatus.PAID && reservation.getStripeId() != null) {
+        if ((reservation.getPaymentStatus() == PaymentStatus.PAID || reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID)
+                && reservation.getStripeId() != null) {
             try {
                 paymentService.refundPayment(reservation.getStripeId());
                 reservation.setPaymentStatus(PaymentStatus.REFUNDED);

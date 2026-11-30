@@ -1,6 +1,7 @@
 package com.example.roomroster.model.dto;
 
 import com.example.roomroster.model.entity.CleaningStatus;
+import com.example.roomroster.model.entity.PaymentStatus;
 import com.example.roomroster.model.entity.Reservation;
 import com.example.roomroster.model.entity.StayStatus;
 import lombok.Getter;
@@ -16,6 +17,7 @@ public class CheckOutResponse {
     private Float totalPrice;
     private Float depositPaid;
     private Float remainingBalance;
+    private PaymentStatus paymentStatus;
     private StayStatus stayStatus;
     private CleaningStatus roomCleaningStatus;
 
@@ -23,19 +25,22 @@ public class CheckOutResponse {
 
     public CheckOutResponse(Long reservationId, String roomNumber, String guestName,
                             Float totalPrice, Float depositPaid, Float remainingBalance,
-                            StayStatus stayStatus, CleaningStatus roomCleaningStatus) {
+                            PaymentStatus paymentStatus, StayStatus stayStatus, CleaningStatus roomCleaningStatus) {
         this.reservationId = reservationId;
         this.roomNumber = roomNumber;
         this.guestName = guestName;
         this.totalPrice = totalPrice;
         this.depositPaid = depositPaid;
         this.remainingBalance = remainingBalance;
+        this.paymentStatus = paymentStatus;
         this.stayStatus = stayStatus;
         this.roomCleaningStatus = roomCleaningStatus;
     }
 
     public static CheckOutResponse fromEntity(Reservation reservation) {
-        float remaining = Math.round((reservation.getTotalPrice() - reservation.getDepositAmount()) * 100.0f) / 100.0f;
+        float remaining = reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID
+                ? 0.0f
+                : Math.round((reservation.getTotalPrice() - reservation.getDepositAmount()) * 100.0f) / 100.0f;
         String guest = reservation.getUser().getName() + " " + reservation.getUser().getSurname();
 
         return new CheckOutResponse(
@@ -45,6 +50,7 @@ public class CheckOutResponse {
                 reservation.getTotalPrice(),
                 reservation.getDepositAmount(),
                 remaining,
+                reservation.getPaymentStatus(),
                 reservation.getStayStatus(),
                 reservation.getRoom().getCleaningStatus()
         );

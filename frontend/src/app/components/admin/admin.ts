@@ -2,6 +2,7 @@ import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
+  AdditionalServiceRequest,
   AdminReservationResponse,
   AdminReservationUpdateRequest,
   AdminService,
@@ -10,6 +11,7 @@ import {
 } from '../../services/admin.service';
 import { RegisterRequest } from '../../models/auth.model';
 import { StayStatus } from '../../models/reservation.model';
+import { AdditionalService, ServicePricingType } from '../../models/service.model';
 
 @Component({
   selector: 'app-admin',
@@ -22,12 +24,12 @@ export class AdminComponent implements OnInit {
   private adminService = inject(AdminService);
   private cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'users' | 'rooms' | 'reservations' = 'users';
+  activeTab: 'users' | 'rooms' | 'services' | 'reservations' = 'users';
   users: UsersResponse[] = [];
   rooms: any[] = [];
+  services: AdditionalService[] = [];
   reservations: AdminReservationResponse[] = [];
 
-  // Filtri e form Clienti & Receptionist
   clientSearchQuery = '';
   receptionistSearchQuery = '';
 
@@ -46,7 +48,21 @@ export class AdminComponent implements OnInit {
     password: ''
   };
 
-  // Filtri e modifica Prenotazioni
+  newService: AdditionalServiceRequest = {
+    name: '',
+    price: 15,
+    pricingType: 'PER_NIGHT',
+    description: ''
+  };
+
+  editingService: AdditionalService | null = null;
+  editServiceForm: AdditionalServiceRequest = {
+    name: '',
+    price: 15,
+    pricingType: 'PER_NIGHT',
+    description: ''
+  };
+
   statusFilter: 'ALL' | StayStatus = 'ALL';
   searchQuery = '';
 
@@ -72,6 +88,7 @@ export class AdminComponent implements OnInit {
   ngOnInit(): void {
     this.loadUsers();
     this.loadRooms();
+    this.loadServices();
     this.loadReservations();
   }
 
@@ -82,8 +99,7 @@ export class AdminComponent implements OnInit {
       .filter(u => !q ||
         u.name.toLowerCase().includes(q) ||
         u.surname.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        String(u.id) === q
+        u.email.toLowerCase().includes(q)
       );
   }
 
@@ -94,8 +110,7 @@ export class AdminComponent implements OnInit {
       .filter(u => !q ||
         u.name.toLowerCase().includes(q) ||
         u.surname.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        String(u.id) === q
+        u.email.toLowerCase().includes(q)
       );
   }
 
@@ -122,8 +137,8 @@ export class AdminComponent implements OnInit {
 
   get totalCollectedDeposits(): number {
     return this.reservations
-      .filter(r => r.paymentStatus === 'PAID')
-      .reduce((sum, r) => sum + (r.stayStatus === 'CHECKED_OUT' ? r.totalPrice : r.depositAmount), 0);
+      .filter(r => r.paymentStatus === 'PAID' || r.paymentStatus === 'FULLY_PAID')
+      .reduce((sum, r) => sum + (r.paymentStatus === 'FULLY_PAID' ? r.totalPrice : r.depositAmount), 0);
   }
 
   loadUsers(): void {
@@ -147,6 +162,19 @@ export class AdminComponent implements OnInit {
       },
       error: () => {
         this.errorMessage = 'Errore nel caricamento delle camere';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadServices(): void {
+    this.adminService.getAllServices().subscribe({
+      next: (data) => {
+        this.services = data;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.errorMessage = 'Errore nel caricamento dei servizi extra';
         this.cdr.detectChanges();
       }
     });
@@ -275,6 +303,85 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  // ==================== AZIONI SERVIZI EXTRA ====================
+
+  getPricingTypeLabel(type?: ServicePricingType): string {
+    switch (type) {
+      case 'PER_NIGHT': return 'Per Notte';
+      case 'PER_PERSON_PER_NIGHT': return 'Per Persona / Notte';
+      default: return 'Fisso a Soggiorno';
+    }
+  }
+
+  addService(): void {
+    this.clearMessages();
+    this.adminService.createService(this.newService).subscribe({
+      next: (created) => {
+        this.services = [...this.services, created];
+        this.successMessage = `Servizio "${created.name}" creato con successo!`;
+        this.newService = { name: '', price: 15, pricingType: 'PER_NIGHT', description: '' };
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.message || 'Errore nella creazione del servizio';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  openEditService(svc: AdditionalService): void {
+    this.clearMessages();
+    this.editingService = svc;
+    this.editServiceForm = {
+      name: svc.name,
+      price: svc.price,
+      pricingType: svc.pricingType || 'PER_NIGHT',
+      description: svc.description
+    };
+    this.cdr.detectChanges();
+  }
+
+  closeEditService(): void {
+    this.editingService = null;
+    this.cdr.detectChanges();
+  }
+
+  saveServiceEdit(): void {
+    if (!this.editingService) return;
+    this.clearMessages();
+    this.adminService.updateService(this.editingService.id, this.editServiceForm).subscribe({
+      next: (updated) => {
+        this.services = this.services.map(s => s.id === updated.id ? updated : s);
+        this.successMessage = `Servizio "${updated.name}" aggiornato con successo!`;
+        this.editingService = null;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.message || 'Errore nella modifica del servizio';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  removeService(svc: AdditionalService): void {
+    if (!confirm(`Vuoi eliminare il servizio "${svc.name}"?`)) return;
+    this.clearMessages();
+    this.adminService.deleteService(svc.id).subscribe({
+      next: () => {
+        this.services = this.services.filter(s => s.id !== svc.id);
+        if (this.editingService?.id === svc.id) {
+          this.editingService = null;
+        }
+        this.successMessage = `Servizio "${svc.name}" eliminato`;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.message || 'Impossibile eliminare il servizio';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   // ==================== AZIONI PRENOTAZIONI ====================
 
   openEditReservation(res: AdminReservationResponse): void {
@@ -313,7 +420,7 @@ export class AdminComponent implements OnInit {
   }
 
   cancelReservation(res: AdminReservationResponse): void {
-    const msg = res.paymentStatus === 'PAID'
+    const msg = (res.paymentStatus === 'PAID' || res.paymentStatus === 'FULLY_PAID')
       ? `Annullare la prenotazione #${res.id} di ${res.guestName}? La caparra di ${res.depositAmount}€ verrà rimborsata automaticamente su Stripe.`
       : `Annullare la prenotazione #${res.id} di ${res.guestName}?`;
 

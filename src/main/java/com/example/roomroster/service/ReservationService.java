@@ -11,10 +11,12 @@ import com.example.roomroster.repository.UsersRepo;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +80,7 @@ public class ReservationService {
                 AdditionalService service = additionalServiceRepo.findById(serviceId)
                         .orElseThrow(() -> new ResourceNotFoundException("Servizio aggiuntivo non trovato: " + serviceId));
                 extraServices.add(service);
-                servicesCost += service.getPrice();
+                servicesCost += service.calculateCost(nights, request.getGuestsCount());
             }
         }
 
@@ -142,8 +144,8 @@ public class ReservationService {
             throw new IllegalStateException("Impossibile cancellare una prenotazione già in corso o completata");
         }
 
-        // Rimborso automatico su Stripe se la caparra era già stata pagata
-        if (reservation.getPaymentStatus() == PaymentStatus.PAID && reservation.getStripeId() != null) {
+        if ((reservation.getPaymentStatus() == PaymentStatus.PAID || reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID)
+                && reservation.getStripeId() != null) {
             try {
                 paymentService.refundPayment(reservation.getStripeId());
                 reservation.setPaymentStatus(PaymentStatus.REFUNDED);
@@ -167,8 +169,7 @@ public class ReservationService {
         Reservation reservation = reservationRepo.findById(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
 
-        // Evita doppie elaborazioni se Stripe invia il webhook più volte
-        if (reservation.getPaymentStatus() == PaymentStatus.PAID) {
+        if (reservation.getPaymentStatus() == PaymentStatus.PAID || reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID) {
             return ReservationResponse.fromEntity(reservation);
         }
 
@@ -179,5 +180,32 @@ public class ReservationService {
 
         log.info("Stato pagamento aggiornato a PAID per la prenotazione {}", reservationId);
         return ReservationResponse.fromEntity(reservation);
+    }
+
+    // Pulizia automatica ogni 5 minuti delle prenotazioni UNPAID create da oltre 20 minuti
+    @Scheduled(fixedRate = 300000)
+    @Transactional
+    public void cancelExpiredUnpaidReservations() {
+        LocalDateTime expirationLimit = LocalDateTime.now().minusMinutes(20);
+        List<Reservation> expired = reservationRepo.findByPaymentStatusAndStayStatusAndCreatedAtBefore(
+                PaymentStatus.UNPAID,
+                StayStatus.CONFERMATA,
+                expirationLimit
+        );
+
+        for (Reservation res : expired) {
+            res.setStayStatus(StayStatus.CANCELLATA);
+            reservationRepo.save(res);
+            log.info("Prenotazione #{} annullata automaticamente per mancato pagamento entro 20 minuti", res.getId());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReservationResponse> getInHouseGuests() {
+        log.info("Recupero ospiti attualmente in struttura (CHECKED_IN)");
+        return reservationRepo.findByStayStatus(StayStatus.CHECKED_IN)
+                .stream()
+                .map(ReservationResponse::fromEntity)
+                .toList();
     }
 }

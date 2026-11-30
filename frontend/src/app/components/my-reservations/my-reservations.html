@@ -5,87 +5,87 @@
   </div>
 
   @if (successMessage) {
-    <div class="alert alert-success">{{ successMessage }}</div>
+  <div class="alert alert-success">{{ successMessage }}</div>
   }
 
   @if (errorMessage) {
-    <div class="alert alert-danger">{{ errorMessage }}</div>
+  <div class="alert alert-danger">{{ errorMessage }}</div>
   }
 
   @if (isLoading) {
-    <div class="loading-state">Caricamento delle tue prenotazioni... ⏳</div>
+  <div class="loading-state">Caricamento delle tue prenotazioni... ⏳</div>
   } @else if (reservations.length === 0) {
-    <div class="empty-state card">
-      <p>Non hai ancora effettuato nessuna prenotazione.</p>
-      <a routerLink="/" class="btn btn-gold mt-3">Esplora le Camere Disponibili</a>
-    </div>
+  <div class="empty-state card">
+    <p>Non hai ancora effettuato nessuna prenotazione.</p>
+    <a routerLink="/" class="btn btn-gold mt-3">Esplora le Camere Disponibili</a>
+  </div>
   } @else {
-    <div class="reservations-list">
-      @for (res of reservations; track res.id) {
-        <div class="reservation-card card">
-          <div class="res-top">
-            <div>
-              <span class="res-id">Prenotazione #{{ res.id }}</span>
-              <h3>Camera {{ res.roomNumber }} - {{ res.roomType }}</h3>
-            </div>
-            <div class="badges">
-              <span class="badge" [ngClass]="getStayBadgeClass(res.stayStatus)">{{ res.stayStatus }}</span>
-              <span class="badge" [ngClass]="getPaymentBadgeClass(res.paymentStatus)">
-                {{ res.paymentStatus === 'PAID' ? 'Caparra Pagata' : (res.paymentStatus === 'UNPAID' ? 'Caparra Da Pagare' : 'Rimborsato') }}
+  <div class="reservations-list">
+    @for (res of reservations; track res.id) {
+    <div class="reservation-card card">
+      <div class="res-top">
+        <div>
+          <span class="res-id">Prenotazione #{{ res.id }}</span>
+          <h3>Camera {{ res.roomNumber }} - {{ res.roomType }}</h3>
+        </div>
+        <div class="badges">
+          <span class="badge" [ngClass]="getStayBadgeClass(res.stayStatus)">{{ res.stayStatus }}</span>
+          <span class="badge" [ngClass]="getPaymentBadgeClass(res.paymentStatus)">
+                {{ res.paymentStatus === 'FULLY_PAID' ? 'Saldato (100%)' : (res.paymentStatus === 'PAID' ? 'Caparra Pagata' : (res.paymentStatus === 'UNPAID' ? 'Caparra Da Pagare' : 'Rimborsato')) }}
               </span>
-            </div>
-          </div>
+        </div>
+      </div>
 
-          <div class="res-details">
-            <div class="detail-box">
-              <span class="label">Check-in</span>
-              <span class="val">{{ res.checkIn }}</span>
-            </div>
-            <div class="detail-box">
-              <span class="label">Check-out</span>
-              <span class="val">{{ res.checkOut }}</span>
-            </div>
-            <div class="detail-box">
-              <span class="label">Ospiti</span>
-              <span class="val">{{ res.guestsCount }}</span>
-            </div>
-            <div class="detail-box">
-              <span class="label">Caparra</span>
-              <span class="val">{{ res.depositAmount }} €</span>
-            </div>
-            <div class="detail-box">
-              <span class="label">Totale Soggiorno</span>
-              <span class="val highlight">{{ res.totalPrice }} €</span>
-            </div>
-          </div>
+      <div class="res-details">
+        <div class="detail-box">
+          <span class="label">Check-in</span>
+          <span class="val">{{ res.checkIn }}</span>
+        </div>
+        <div class="detail-box">
+          <span class="label">Check-out</span>
+          <span class="val">{{ res.checkOut }}</span>
+        </div>
+        <div class="detail-box">
+          <span class="label">Ospiti</span>
+          <span class="val">{{ res.guestsCount }}</span>
+        </div>
+        <div class="detail-box">
+          <span class="label">Caparra</span>
+          <span class="val">{{ res.depositAmount }} €</span>
+        </div>
+        <div class="detail-box">
+          <span class="label">Totale Soggiorno</span>
+          <span class="val highlight">{{ res.totalPrice }} €</span>
+        </div>
+      </div>
 
-          @if (res.extraServices && res.extraServices.length > 0) {
-            <div class="extra-services-box">
-              <span class="label">Servizi Aggiuntivi:</span>
-              <div class="service-pills">
-                @for (svc of res.extraServices; track svc) {
-                  <span class="service-pill">{{ svc }}</span>
-                }
-              </div>
-            </div>
+      @if (res.extraServices && res.extraServices.length > 0) {
+      <div class="extra-services-box">
+        <span class="label">Servizi Aggiuntivi:</span>
+        <div class="service-pills">
+          @for (svc of res.extraServices; track svc) {
+          <span class="service-pill">{{ svc }}</span>
+          }
+        </div>
+      </div>
+      }
+
+      <div class="res-footer">
+        <div class="qr-hint">
+          <span>🎟️ Mostra il codice <strong>RR-{{ res.id }}-{{ res.roomNumber }}</strong> all'arrivo</span>
+        </div>
+        <div class="actions">
+          @if (res.paymentStatus === 'UNPAID' && res.stayStatus !== 'CANCELLATA') {
+          <button (click)="payRemaining(res.id)" class="btn btn-gold btn-sm">Paga Caparra con Stripe 💳</button>
           }
 
-          <div class="res-footer">
-            <div class="qr-hint">
-              <span>🎟️ Mostra il codice <strong>RR-RES-{{ res.id }}</strong> all'arrivo</span>
-            </div>
-            <div class="actions">
-              @if (res.paymentStatus === 'UNPAID' && res.stayStatus !== 'CANCELLATA') {
-                <button (click)="payRemaining(res.id)" class="btn btn-gold btn-sm">Paga Caparra con Stripe 💳</button>
-              }
-
-              @if (res.stayStatus === 'CONFERMATA') {
-                <button (click)="cancelReservation(res.id)" class="btn btn-danger btn-sm">Annulla Prenotazione</button>
-              }
-            </div>
-          </div>
+          @if (res.stayStatus === 'CONFERMATA') {
+          <button (click)="cancelReservation(res.id)" class="btn btn-danger btn-sm">Annulla Prenotazione</button>
+          }
         </div>
-      }
+      </div>
     </div>
+    }
+  </div>
   }
 </div>
