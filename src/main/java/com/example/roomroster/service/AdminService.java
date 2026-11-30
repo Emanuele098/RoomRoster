@@ -3,6 +3,7 @@ package com.example.roomroster.service;
 import com.example.roomroster.exception.ResourceNotFoundException;
 import com.example.roomroster.model.dto.AdminReservationResponse;
 import com.example.roomroster.model.dto.AdminReservationUpdateRequest;
+import com.example.roomroster.model.dto.Register;
 import com.example.roomroster.model.dto.RoomRequest;
 import com.example.roomroster.model.dto.UsersResponse;
 import com.example.roomroster.model.entity.*;
@@ -13,6 +14,7 @@ import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,14 +32,84 @@ public class AdminService {
     private final ReservationRepo reservationRepo;
     private final PaymentService paymentService;
     private final EmailService emailService;
+    private final PasswordEncoder passwordEncoder;
 
-    // ==================== GESTIONE UTENTI ====================
+    // ==================== GESTIONE UTENTI & STAFF ====================
 
     @Transactional(readOnly = true)
     public List<UsersResponse> getAllUsers() {
-        return usersRepo.findAll().stream()
+        return usersRepo.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
                 .map(UsersResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional
+    public UsersResponse createReceptionist(Register request) {
+        if (request.getName() == null || request.getName().isBlank()
+                || request.getSurname() == null || request.getSurname().isBlank()) {
+            throw new IllegalArgumentException("Nome e cognome sono obbligatori");
+        }
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new IllegalArgumentException("L'email è obbligatoria");
+        }
+        if (request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new IllegalArgumentException("La password è obbligatoria per creare un receptionist");
+        }
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (usersRepo.existsByEmail(normalizedEmail)) {
+            throw new IllegalStateException("Esiste già un account registrato con questa email");
+        }
+
+        Users receptionist = new Users();
+        receptionist.setName(request.getName().trim());
+        receptionist.setSurname(request.getSurname().trim());
+        receptionist.setEmail(normalizedEmail);
+        receptionist.setPassword(passwordEncoder.encode(request.getPassword()));
+        receptionist.setRole(Role.RECEPTIONIST);
+
+        usersRepo.save(receptionist);
+        log.info("Nuovo profilo Receptionist creato dall'amministratore: {}", normalizedEmail);
+        return UsersResponse.fromEntity(receptionist);
+    }
+
+    @Transactional
+    public UsersResponse updateUser(Long userId, Register request, Long currentAdminId) {
+        if (userId.equals(currentAdminId)) {
+            throw new IllegalStateException("Non puoi modificare il tuo stesso account da questa sezione");
+        }
+
+        Users user = usersRepo.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utente non trovato: " + userId));
+
+        if (user.getRole() == Role.AMMINISTRATORE) {
+            throw new IllegalStateException("Non puoi modificare il profilo di un altro amministratore");
+        }
+
+        if (request.getName() == null || request.getName().isBlank()
+                || request.getSurname() == null || request.getSurname().isBlank()) {
+            throw new IllegalArgumentException("Nome e cognome sono obbligatori");
+        }
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new IllegalArgumentException("L'email è obbligatoria");
+        }
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (!user.getEmail().equalsIgnoreCase(normalizedEmail) && usersRepo.existsByEmail(normalizedEmail)) {
+            throw new IllegalStateException("Esiste già un altro utente con questa email");
+        }
+
+        user.setName(request.getName().trim());
+        user.setSurname(request.getSurname().trim());
+        user.setEmail(normalizedEmail);
+
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+        }
+
+        usersRepo.save(user);
+        log.info("Profilo utente {} ({}) aggiornato dall'amministratore", userId, user.getRole());
+        return UsersResponse.fromEntity(user);
     }
 
     @Transactional
@@ -164,7 +236,6 @@ public class AdminService {
             throw new IllegalArgumentException("La camera " + targetRoom.getRoomNumber() + " ospita al massimo " + targetRoom.getMaxGuests() + " ospiti");
         }
 
-        // Controllo anti-overbooking escludendo la prenotazione corrente
         List<Reservation> roomReservations = reservationRepo.findByRoomId(targetRoom.getId());
         for (Reservation existing : roomReservations) {
             if (!existing.getId().equals(reservationId) && existing.getStayStatus() != StayStatus.CANCELLATA) {
@@ -192,7 +263,9 @@ public class AdminService {
         reservation.setCheckOut(request.getCheckOut());
         reservation.setGuestsCount(request.getGuestsCount());
         reservation.setTotalPrice(newTotalPrice);
-        reservation.setDepositAmount(newDepositAmount);
+        if (reservation.getPaymentStatus() != PaymentStatus.PAID) {
+            reservation.setDepositAmount(newDepositAmount);
+        }
 
         reservationRepo.save(reservation);
         log.info("Prenotazione {} aggiornata dall'amministratore", reservationId);

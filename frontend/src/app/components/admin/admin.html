@@ -1,7 +1,7 @@
 <div class="container admin-container">
   <div class="admin-header">
     <h2>Pannello Amministratore ⚙️</h2>
-    <p>Gestione dello staff (Receptionist), del catalogo camere e supervisione di tutte le prenotazioni.</p>
+    <p>Gestione dei clienti, dello staff (Receptionist), del catalogo camere e supervisione di tutte le prenotazioni.</p>
   </div>
 
   @if (successMessage) {
@@ -11,11 +11,10 @@
   <div class="alert alert-danger">{{ errorMessage }}</div>
   }
 
-  <!-- Tab di navigazione -->
   <div class="admin-tabs">
     <button class="admin-tab-btn" [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">
-      <span>👥 Gestione Utenti & Ruoli</span>
-      <span class="tab-count">{{ users.length }}</span>
+      <span>👥 Clienti & Receptionist</span>
+      <span class="tab-count">{{ totalManagedAccountsCount }}</span>
     </button>
     <button class="admin-tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
       <span>🏨 Gestione Camere</span>
@@ -27,60 +26,173 @@
     </button>
   </div>
 
-  <!-- TAB 1: LISTA UTENTI, RUOLI ED ELIMINAZIONE -->
   @if (activeTab === 'users') {
-  <div class="card">
-    <h3>Elenco Utenti Registrati</h3>
+  <div class="card" style="margin-bottom: 2rem;">
+    <div class="filters-bar">
+      <div>
+        <h3 style="margin-bottom: 4px;">👤 Gestione Clienti ({{ clients.length }})</h3>
+        <p class="guest-sub" style="margin: 0;">Visualizza, modifica i dati o elimina gli account dei clienti registrati.</p>
+      </div>
+      <input type="text" [(ngModel)]="clientSearchQuery" placeholder="Cerca cliente per nome o email..." class="form-control filter-search" />
+    </div>
+
+    @if (editingUser && editingUser.role === 'CLIENTE') {
+    <div class="card edit-box">
+      <div class="edit-box-header">
+        <h4 style="margin: 0;">Modifica Cliente — {{ editingUser.name }} {{ editingUser.surname }}</h4>
+        <button type="button" (click)="closeEditUser()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
+      </div>
+      <form (ngSubmit)="saveUserEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" [(ngModel)]="editUserForm.name" name="editClientName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Cognome</label>
+          <input type="text" [(ngModel)]="editUserForm.surname" name="editClientSurname" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="editUserForm.email" name="editClientEmail" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Nuova Password (opzionale)</label>
+          <input type="password" [(ngModel)]="editUserForm.password" name="editClientPassword" class="form-control" placeholder="Lascia vuoto per non cambiare" />
+        </div>
+        <div class="action-buttons" style="margin-bottom: 18px;">
+          <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+          <button type="button" (click)="closeEditUser()" class="btn btn-secondary">Annulla</button>
+        </div>
+      </form>
+    </div>
+    }
+
     <div class="table-responsive">
       <table class="table">
         <thead>
         <tr>
-          <th>ID</th>
+          <th>N.</th>
           <th>Nome e Cognome</th>
           <th>Email</th>
-          <th>Ruolo Attuale</th>
+          <th>Ruolo</th>
           <th>Azioni</th>
         </tr>
         </thead>
         <tbody>
-        @for (u of users; track u.id) {
+        @for (c of clients; track c.id; let idx = $index) {
         <tr>
-          <td>#{{ u.id }}</td>
-          <td><strong>{{ u.name }} {{ u.surname }}</strong></td>
-          <td>{{ u.email }}</td>
+          <td>{{ idx + 1 }}</td>
+          <td><strong>{{ c.name }} {{ c.surname }}</strong></td>
+          <td>{{ c.email }}</td>
+          <td><span class="badge badge-info">CLIENTE</span></td>
           <td>
-                  <span class="badge"
-                        [ngClass]="{
-                      'badge-danger': u.role === 'AMMINISTRATORE',
-                      'badge-warning': u.role === 'RECEPTIONIST',
-                      'badge-info': u.role === 'CLIENTE'
-                    }">
-                    {{ u.role }}
-                  </span>
+            <div class="action-buttons">
+              <button (click)="openEditUser(c)" class="btn btn-gold btn-sm">Modifica</button>
+              <button (click)="removeUser(c)" class="btn btn-danger btn-sm">Elimina</button>
+            </div>
           </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Nessun cliente trovato.</td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="filters-bar">
+      <div>
+        <h3 style="margin-bottom: 4px;">🛎️ Gestione Staff Receptionist ({{ receptionists.length }})</h3>
+        <p class="guest-sub" style="margin: 0;">Crea nuovi profili per il personale di reception, modifica le credenziali o rimuovili.</p>
+      </div>
+      <input type="text" [(ngModel)]="receptionistSearchQuery" placeholder="Cerca receptionist per nome o email..." class="form-control filter-search" />
+    </div>
+
+    <div style="background-color: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 20px;">
+      <h4 style="margin-bottom: 12px;">Crea Nuovo Profilo Receptionist</h4>
+      <form (ngSubmit)="addReceptionist()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" [(ngModel)]="newReceptionist.name" name="recName" class="form-control" placeholder="es. Giulia" required />
+        </div>
+        <div class="form-group">
+          <label>Cognome</label>
+          <input type="text" [(ngModel)]="newReceptionist.surname" name="recSurname" class="form-control" placeholder="es. Bianchi" required />
+        </div>
+        <div class="form-group">
+          <label>Email Aziendale</label>
+          <input type="email" [(ngModel)]="newReceptionist.email" name="recEmail" class="form-control" placeholder="giulia@hotel.it" required />
+        </div>
+        <div class="form-group">
+          <label>Password Iniziale</label>
+          <input type="password" [(ngModel)]="newReceptionist.password" name="recPassword" class="form-control" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-gold" style="margin-bottom: 18px;">Crea Receptionist +</button>
+      </form>
+    </div>
+
+    @if (editingUser && editingUser.role === 'RECEPTIONIST') {
+    <div class="card edit-box">
+      <div class="edit-box-header">
+        <h4 style="margin: 0;">Modifica Receptionist — {{ editingUser.name }} {{ editingUser.surname }}</h4>
+        <button type="button" (click)="closeEditUser()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
+      </div>
+      <form (ngSubmit)="saveUserEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" [(ngModel)]="editUserForm.name" name="editRecName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Cognome</label>
+          <input type="text" [(ngModel)]="editUserForm.surname" name="editRecSurname" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="editUserForm.email" name="editRecEmail" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Nuova Password (opzionale)</label>
+          <input type="password" [(ngModel)]="editUserForm.password" name="editRecPassword" class="form-control" placeholder="Lascia vuoto per non cambiare" />
+        </div>
+        <div class="action-buttons" style="margin-bottom: 18px;">
+          <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+          <button type="button" (click)="closeEditUser()" class="btn btn-secondary">Annulla</button>
+        </div>
+      </form>
+    </div>
+    }
+
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>N.</th>
+          <th>Nome e Cognome</th>
+          <th>Email</th>
+          <th>Ruolo</th>
+          <th>Azioni</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (rec of receptionists; track rec.id; let idx = $index) {
+        <tr>
+          <td>{{ idx + 1 }}</td>
+          <td><strong>{{ rec.name }} {{ rec.surname }}</strong></td>
+          <td>{{ rec.email }}</td>
+          <td><span class="badge badge-warning">RECEPTIONIST</span></td>
           <td>
-            @if (u.role === 'CLIENTE') {
             <div class="action-buttons">
-              <button (click)="changeRole(u, 'RECEPTIONIST')" class="btn btn-gold btn-sm">
-                Nomina Receptionist 🛎️
-              </button>
-              <button (click)="removeUser(u)" class="btn btn-danger btn-sm">
-                Elimina
-              </button>
+              <button (click)="openEditUser(rec)" class="btn btn-gold btn-sm">Modifica</button>
+              <button (click)="removeUser(rec)" class="btn btn-danger btn-sm">Elimina</button>
             </div>
-            } @else if (u.role === 'RECEPTIONIST') {
-            <div class="action-buttons">
-              <button (click)="changeRole(u, 'CLIENTE')" class="btn btn-secondary btn-sm">
-                Revoca a Cliente
-              </button>
-              <button (click)="removeUser(u)" class="btn btn-danger btn-sm">
-                Elimina
-              </button>
-            </div>
-            } @else {
-            <span class="text-muted">Account Protetto</span>
-            }
           </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Nessun receptionist registrato.</td>
         </tr>
         }
         </tbody>
@@ -89,7 +201,6 @@
   </div>
   }
 
-  <!-- TAB 2: AGGIUNTA E RIMOZIONE CAMERE -->
   @if (activeTab === 'rooms') {
   <div class="card" style="margin-bottom: 1.5rem;">
     <h3>Aggiungi Nuova Camera</h3>
@@ -98,7 +209,6 @@
         <label>Numero Camera</label>
         <input type="text" [(ngModel)]="newRoom.roomNumber" name="roomNumber" class="form-control" placeholder="es. 301" required />
       </div>
-
       <div class="form-group">
         <label>Tipologia</label>
         <select [(ngModel)]="newRoom.type" name="type" class="form-control">
@@ -107,22 +217,18 @@
           <option value="SUITE">Suite</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Prezzo / Notte (€)</label>
         <input type="number" [(ngModel)]="newRoom.priceForNight" name="priceForNight" class="form-control" min="1" required />
       </div>
-
       <div class="form-group">
         <label>Max Ospiti</label>
         <input type="number" [(ngModel)]="newRoom.maxGuests" name="maxGuests" class="form-control" min="1" max="10" required />
       </div>
-
       <div class="form-group">
         <label>Descrizione</label>
         <input type="text" [(ngModel)]="newRoom.description" name="description" class="form-control" placeholder="Vista mare, balcone..." />
       </div>
-
       <button type="submit" class="btn btn-gold">Crea Camera +</button>
     </form>
   </div>
@@ -151,9 +257,7 @@
           <td>{{ r.maxGuests }}</td>
           <td><span class="badge badge-info">{{ r.cleaningStatus }}</span></td>
           <td>{{ r.description || '-' }}</td>
-          <td>
-            <button (click)="removeRoom(r.id)" class="btn btn-danger btn-sm">Elimina</button>
-          </td>
+          <td><button (click)="removeRoom(r.id)" class="btn btn-danger btn-sm">Elimina</button></td>
         </tr>
         }
         </tbody>
@@ -162,7 +266,6 @@
   </div>
   }
 
-  <!-- TAB 3: GESTIONE PRENOTAZIONI -->
   @if (activeTab === 'reservations') {
   <div class="kpi-grid">
     <div class="kpi-card">
@@ -179,43 +282,33 @@
     </div>
   </div>
 
-  <!-- Pannello di modifica prenotazione -->
   @if (editingReservation) {
   <div class="card edit-box">
     <div class="edit-box-header">
-      <h3 style="margin-bottom: 0;">
-        Modifica Prenotazione #{{ editingReservation.id }} — {{ editingReservation.guestName }}
-      </h3>
+      <h3 style="margin-bottom: 0;">Modifica Prenotazione #{{ editingReservation.id }} — {{ editingReservation.guestName }}</h3>
       <button type="button" (click)="closeEditReservation()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
     </div>
-
     <form (ngSubmit)="saveReservationEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
       <div class="form-group">
         <label>Camera Assegnata</label>
         <select [(ngModel)]="editForm.roomId" name="editRoomId" class="form-control" required>
           @for (room of rooms; track room.id) {
-          <option [ngValue]="room.id">
-            Camera {{ room.roomNumber }} ({{ room.type }} - {{ room.priceForNight }}€/notte, max {{ room.maxGuests }} osp.)
-          </option>
+          <option [ngValue]="room.id">Camera {{ room.roomNumber }} ({{ room.type }} - {{ room.priceForNight }}€/notte, max {{ room.maxGuests }} osp.)</option>
           }
         </select>
       </div>
-
       <div class="form-group">
         <label>Check-In</label>
         <input type="date" [(ngModel)]="editForm.checkIn" name="editCheckIn" class="form-control" required />
       </div>
-
       <div class="form-group">
         <label>Check-Out</label>
         <input type="date" [(ngModel)]="editForm.checkOut" name="editCheckOut" class="form-control" required />
       </div>
-
       <div class="form-group">
         <label>Numero Ospiti</label>
         <input type="number" [(ngModel)]="editForm.guestsCount" name="editGuestsCount" class="form-control" min="1" max="10" required />
       </div>
-
       <div class="action-buttons" style="margin-bottom: 18px;">
         <button type="submit" class="btn btn-primary">Salva Modifiche</button>
         <button type="button" (click)="closeEditReservation()" class="btn btn-secondary">Annulla</button>
@@ -227,14 +320,8 @@
   <div class="card">
     <div class="filters-bar">
       <h3 style="margin-bottom: 0;">Tutte le Prenotazioni</h3>
-
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <input
-          type="text"
-          [(ngModel)]="searchQuery"
-          placeholder="Cerca ospite, email, camera o #ID..."
-          class="form-control filter-search" />
-
+        <input type="text" [(ngModel)]="searchQuery" placeholder="Cerca ospite, email, camera o #ID..." class="form-control filter-search" />
         <select [(ngModel)]="statusFilter" class="form-control filter-select">
           <option value="ALL">Tutti gli stati</option>
           <option value="CONFERMATA">Confermate</option>
@@ -284,51 +371,37 @@
             <div class="guest-sub">Caparra: {{ res.depositAmount }} €</div>
           </td>
           <td>
-                  <span class="badge"
-                        [ngClass]="{
-                      'badge-success': res.paymentStatus === 'PAID',
-                      'badge-warning': res.paymentStatus === 'UNPAID',
-                      'badge-info': res.paymentStatus === 'REFUNDED'
-                    }">
-                    {{ res.paymentStatus }}
-                  </span>
+                  <span class="badge" [ngClass]="{
+                    'badge-success': res.paymentStatus === 'PAID',
+                    'badge-warning': res.paymentStatus === 'UNPAID',
+                    'badge-info': res.paymentStatus === 'REFUNDED'
+                  }">{{ res.paymentStatus }}</span>
           </td>
           <td>
-                  <span class="badge"
-                        [ngClass]="{
-                      'badge-info': res.stayStatus === 'CONFERMATA',
-                      'badge-success': res.stayStatus === 'CHECKED_IN',
-                      'badge-warning': res.stayStatus === 'CHECKED_OUT',
-                      'badge-danger': res.stayStatus === 'CANCELLATA'
-                    }">
-                    {{ res.stayStatus }}
-                  </span>
+                  <span class="badge" [ngClass]="{
+                    'badge-info': res.stayStatus === 'CONFERMATA',
+                    'badge-success': res.stayStatus === 'CHECKED_IN',
+                    'badge-warning': res.stayStatus === 'CHECKED_OUT',
+                    'badge-danger': res.stayStatus === 'CANCELLATA'
+                  }">{{ res.stayStatus }}</span>
           </td>
           <td>
             <div class="action-buttons">
               @if (res.stayStatus === 'CONFERMATA' || res.stayStatus === 'CHECKED_IN') {
-              <button (click)="openEditReservation(res)" class="btn btn-gold btn-sm">
-                Modifica
-              </button>
+              <button (click)="openEditReservation(res)" class="btn btn-gold btn-sm">Modifica</button>
               }
               @if (res.stayStatus === 'CONFERMATA') {
-              <button (click)="cancelReservation(res)" class="btn btn-secondary btn-sm">
-                Annulla
-              </button>
+              <button (click)="cancelReservation(res)" class="btn btn-secondary btn-sm">Annulla</button>
               }
               @if (res.stayStatus === 'CANCELLATA' || res.stayStatus === 'CHECKED_OUT') {
-              <button (click)="removeReservation(res)" class="btn btn-danger btn-sm">
-                Elimina
-              </button>
+              <button (click)="removeReservation(res)" class="btn btn-danger btn-sm">Elimina</button>
               }
             </div>
           </td>
         </tr>
         } @empty {
         <tr>
-          <td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">
-            Nessuna prenotazione trovata con i filtri selezionati.
-          </td>
+          <td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Nessuna prenotazione trovata con i filtri selezionati.</td>
         </tr>
         }
         </tbody>

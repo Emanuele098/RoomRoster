@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Role } from '../models/auth.model';
+import { RegisterRequest, Role } from '../models/auth.model';
 import { RoomType } from '../models/room.model';
 import { PaymentStatus, StayStatus } from '../models/reservation.model';
 
@@ -55,6 +55,14 @@ export class AdminService {
 
   getAllUsers(): Observable<UsersResponse[]> {
     return this.http.get<UsersResponse[]>(`${this.apiUrl}/users`);
+  }
+
+  createReceptionist(payload: RegisterRequest): Observable<UsersResponse> {
+    return this.http.post<UsersResponse>(`${this.apiUrl}/receptionists`, payload);
+  }
+
+  updateUser(userId: number, payload: RegisterRequest): Observable<UsersResponse> {
+    return this.http.put<UsersResponse>(`${this.apiUrl}/users/${userId}`, payload);
   }
 
   updateUserRole(userId: number, role: Role): Observable<UsersResponse> {

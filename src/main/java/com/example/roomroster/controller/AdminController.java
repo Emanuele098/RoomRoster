@@ -2,6 +2,7 @@ package com.example.roomroster.controller;
 
 import com.example.roomroster.model.dto.AdminReservationResponse;
 import com.example.roomroster.model.dto.AdminReservationUpdateRequest;
+import com.example.roomroster.model.dto.Register;
 import com.example.roomroster.model.dto.RoomRequest;
 import com.example.roomroster.model.dto.UsersResponse;
 import com.example.roomroster.model.entity.Role;
@@ -26,6 +27,19 @@ public class AdminController {
     @GetMapping("/users")
     public ResponseEntity<List<UsersResponse>> getAllUsers() {
         return ResponseEntity.ok(adminService.getAllUsers());
+    }
+
+    @PostMapping("/receptionists")
+    public ResponseEntity<UsersResponse> createReceptionist(@RequestBody Register request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createReceptionist(request));
+    }
+
+    @PutMapping("/users/{userId}")
+    public ResponseEntity<UsersResponse> updateUser(
+            @PathVariable Long userId,
+            @RequestBody Register request,
+            @AuthenticationPrincipal Users currentAdmin) {
+        return ResponseEntity.ok(adminService.updateUser(userId, request, currentAdmin.getId()));
     }
 
     @PutMapping("/users/{userId}/role")

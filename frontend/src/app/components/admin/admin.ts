@@ -8,7 +8,7 @@ import {
   RoomRequest,
   UsersResponse
 } from '../../services/admin.service';
-import { Role } from '../../models/auth.model';
+import { RegisterRequest } from '../../models/auth.model';
 import { StayStatus } from '../../models/reservation.model';
 
 @Component({
@@ -27,10 +27,29 @@ export class AdminComponent implements OnInit {
   rooms: any[] = [];
   reservations: AdminReservationResponse[] = [];
 
+  // Filtri e form Clienti & Receptionist
+  clientSearchQuery = '';
+  receptionistSearchQuery = '';
+
+  newReceptionist: RegisterRequest = {
+    name: '',
+    surname: '',
+    email: '',
+    password: ''
+  };
+
+  editingUser: UsersResponse | null = null;
+  editUserForm: RegisterRequest = {
+    name: '',
+    surname: '',
+    email: '',
+    password: ''
+  };
+
+  // Filtri e modifica Prenotazioni
   statusFilter: 'ALL' | StayStatus = 'ALL';
   searchQuery = '';
 
-  // Stato modifica prenotazione
   editingReservation: AdminReservationResponse | null = null;
   editForm: AdminReservationUpdateRequest = {
     roomId: 0,
@@ -54,6 +73,34 @@ export class AdminComponent implements OnInit {
     this.loadUsers();
     this.loadRooms();
     this.loadReservations();
+  }
+
+  get clients(): UsersResponse[] {
+    const q = this.clientSearchQuery.trim().toLowerCase();
+    return this.users
+      .filter(u => u.role === 'CLIENTE')
+      .filter(u => !q ||
+        u.name.toLowerCase().includes(q) ||
+        u.surname.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        String(u.id) === q
+      );
+  }
+
+  get receptionists(): UsersResponse[] {
+    const q = this.receptionistSearchQuery.trim().toLowerCase();
+    return this.users
+      .filter(u => u.role === 'RECEPTIONIST')
+      .filter(u => !q ||
+        u.name.toLowerCase().includes(q) ||
+        u.surname.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        String(u.id) === q
+      );
+  }
+
+  get totalManagedAccountsCount(): number {
+    return this.users.filter(u => u.role === 'CLIENTE' || u.role === 'RECEPTIONIST').length;
   }
 
   get filteredReservations(): AdminReservationResponse[] {
@@ -118,23 +165,63 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  changeRole(user: UsersResponse, newRole: Role): void {
+  // ==================== AZIONI CLIENTI & RECEPTIONIST ====================
+
+  addReceptionist(): void {
     this.clearMessages();
-    this.adminService.updateUserRole(user.id, newRole).subscribe({
-      next: (updated) => {
-        this.users = this.users.map(u => u.id === updated.id ? updated : u);
-        this.successMessage = `Ruolo di ${updated.name} ${updated.surname} aggiornato a ${updated.role}`;
+    this.adminService.createReceptionist(this.newReceptionist).subscribe({
+      next: (created) => {
+        this.users = [...this.users, created];
+        this.successMessage = `Profilo Receptionist per ${created.name} ${created.surname} creato con successo!`;
+        this.newReceptionist = { name: '', surname: '', email: '', password: '' };
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Impossibile aggiornare il ruolo';
+        this.errorMessage = err.error?.message || 'Errore nella creazione del receptionist';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  openEditUser(user: UsersResponse): void {
+    this.clearMessages();
+    this.editingUser = user;
+    this.editUserForm = {
+      name: user.name,
+      surname: user.surname,
+      email: user.email,
+      password: ''
+    };
+    this.cdr.detectChanges();
+  }
+
+  closeEditUser(): void {
+    this.editingUser = null;
+    this.cdr.detectChanges();
+  }
+
+  saveUserEdit(): void {
+    if (!this.editingUser) return;
+
+    this.clearMessages();
+    this.adminService.updateUser(this.editingUser.id, this.editUserForm).subscribe({
+      next: (updated) => {
+        this.users = this.users.map(u => u.id === updated.id ? updated : u);
+        const label = updated.role === 'RECEPTIONIST' ? 'Receptionist' : 'Cliente';
+        this.successMessage = `Profilo ${label} (${updated.name} ${updated.surname}) aggiornato con successo`;
+        this.editingUser = null;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.message || 'Impossibile aggiornare il profilo';
         this.cdr.detectChanges();
       }
     });
   }
 
   removeUser(user: UsersResponse): void {
-    if (!confirm(`Sei sicuro di voler eliminare definitivamente l'utente ${user.name} ${user.surname}?`)) {
+    const label = user.role === 'RECEPTIONIST' ? 'il receptionist' : 'il cliente';
+    if (!confirm(`Sei sicuro di voler eliminare definitivamente ${label} ${user.name} ${user.surname}?`)) {
       return;
     }
 
@@ -142,15 +229,20 @@ export class AdminComponent implements OnInit {
     this.adminService.deleteUser(user.id).subscribe({
       next: () => {
         this.users = this.users.filter(u => u.id !== user.id);
-        this.successMessage = `Utente ${user.name} ${user.surname} eliminato con successo`;
+        if (this.editingUser?.id === user.id) {
+          this.editingUser = null;
+        }
+        this.successMessage = `${user.name} ${user.surname} eliminato con successo`;
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Impossibile eliminare l\'utente';
+        this.errorMessage = err.error?.message || 'Impossibile eliminare l\'account';
         this.cdr.detectChanges();
       }
     });
   }
+
+  // ==================== AZIONI CAMERE ====================
 
   addRoom(): void {
     this.clearMessages();
@@ -182,6 +274,8 @@ export class AdminComponent implements OnInit {
       }
     });
   }
+
+  // ==================== AZIONI PRENOTAZIONI ====================
 
   openEditReservation(res: AdminReservationResponse): void {
     this.clearMessages();
