@@ -62,4 +62,15 @@ public class ReservationController {
         reservationService.cancelReservation(id, user.getId());
         return ResponseEntity.ok("Prenotazione annullata con successo");
     }
+
+    // Conferma il pagamento verificando direttamente la Checkout Session di Stripe
+    @PostMapping("/confirm-session")
+    public ResponseEntity<ReservationResponse> confirmSession(
+            @RequestParam("sessionId") String sessionId,
+            @AuthenticationPrincipal Users user) throws Exception {
+        Map<String, Object> sessionData = paymentService.verifyAndExtractPaidSession(sessionId, user.getId());
+        Long reservationId = (Long) sessionData.get("reservationId");
+        String stripeId = (String) sessionData.get("stripeId");
+        return ResponseEntity.ok(reservationService.confirmPayment(reservationId, stripeId));
+    }
 }

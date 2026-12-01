@@ -3,6 +3,7 @@ package com.example.roomroster.controller;
 import com.example.roomroster.service.ReservationService;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
+import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import lombok.RequiredArgsConstructor;
@@ -42,16 +43,29 @@ public class PaymentController {
 
         if ("checkout.session.completed".equals(event.getType())) {
             try {
-                Session session = (Session) event.getDataObjectDeserializer().getObject().orElse(null);
+                StripeObject stripeObject = event.getDataObjectDeserializer()
+                        .getObject()
+                        .orElseGet(() -> {
+                            try {
+                                return event.getDataObjectDeserializer().deserializeUnsafe();
+                            } catch (Exception ex) {
+                                throw new RuntimeException("Impossibile deserializzare l'oggetto evento Stripe", ex);
+                            }
+                        });
 
-                if (session != null && session.getMetadata() != null) {
+                if (!(stripeObject instanceof Session session)) {
+                    log.error("Oggetto evento non è una Session Stripe: {}", stripeObject);
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Oggetto sessione non valido");
+                }
+
+                if (session.getMetadata() != null && session.getMetadata().get("reservationId") != null) {
                     Long reservationId = Long.valueOf(session.getMetadata().get("reservationId"));
                     String stripeId = session.getPaymentIntent();
 
                     log.info("Conferma pagamento per prenotazione ID: {}, Stripe PaymentIntent: {}", reservationId, stripeId);
                     reservationService.confirmPayment(reservationId, stripeId);
                 } else {
-                    log.error("Sessione o metadati nulli nell'evento Stripe");
+                    log.error("Sessione o metadati reservationId nulli nell'evento Stripe");
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Dati sessione mancanti");
                 }
             } catch (Exception e) {
@@ -62,4 +76,6 @@ public class PaymentController {
 
         return ResponseEntity.ok("ok");
     }
+
+
 }

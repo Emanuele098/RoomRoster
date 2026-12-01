@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Service
 public class PaymentService {
@@ -57,7 +58,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(frontendUrl + "/pagamento-riuscito")
+                .setSuccessUrl(frontendUrl + "/pagamento-riuscito?session_id={CHECKOUT_SESSION_ID}")
                 .setCancelUrl(frontendUrl + "/pagamento-annullato")
                 .addLineItem(
                         SessionCreateParams.LineItem.builder()
@@ -90,5 +91,30 @@ public class PaymentService {
 
         Refund refund = Refund.create(params);
         return refund.getId();
+    }
+
+    public Map<String, Object> verifyAndExtractPaidSession(String sessionId, Long currentUserId) throws Exception {
+        Session session = Session.retrieve(sessionId);
+
+        if (!"paid".equalsIgnoreCase(session.getPaymentStatus())) {
+            throw new IllegalStateException("Il pagamento per questa sessione non risulta completato");
+        }
+
+        if (session.getMetadata() == null || session.getMetadata().get("reservationId") == null) {
+            throw new IllegalStateException("Metadati prenotazione mancanti nella sessione Stripe");
+        }
+
+        String metaUserId = session.getMetadata().get("userId");
+        if (metaUserId != null && !Long.valueOf(metaUserId).equals(currentUserId)) {
+            throw new IllegalStateException("Sessione non appartenente all'utente autenticato");
+        }
+
+        Long reservationId = Long.valueOf(session.getMetadata().get("reservationId"));
+        String stripeId = session.getPaymentIntent();
+
+        return Map.of(
+                "reservationId", reservationId,
+                "stripeId", stripeId != null ? stripeId : session.getId()
+        );
     }
 }
