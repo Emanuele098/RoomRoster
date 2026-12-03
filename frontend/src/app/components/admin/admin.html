@@ -239,6 +239,45 @@
     </form>
   </div>
 
+  @if (editingRoom) {
+  <div class="card edit-box">
+    <div class="edit-box-header">
+      <h4 style="margin: 0;">Modifica Camera — {{ editingRoom.roomNumber }}</h4>
+      <button type="button" (click)="closeEditRoom()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
+    </div>
+    <form (ngSubmit)="saveRoomEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <div class="form-group">
+        <label>Numero Camera</label>
+        <input type="text" [(ngModel)]="editRoomForm.roomNumber" name="editRoomNumber" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <label>Tipologia</label>
+        <select [(ngModel)]="editRoomForm.type" name="editRoomType" class="form-control">
+          <option value="SINGOLA">Singola</option>
+          <option value="MATRIMONIALE">Matrimoniale</option>
+          <option value="SUITE">Suite</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Prezzo / Notte (€)</label>
+        <input type="number" [(ngModel)]="editRoomForm.priceForNight" name="editRoomPrice" class="form-control" min="1" required />
+      </div>
+      <div class="form-group">
+        <label>Max Ospiti</label>
+        <input type="number" [(ngModel)]="editRoomForm.maxGuests" name="editRoomMaxGuests" class="form-control" min="1" max="10" required />
+      </div>
+      <div class="form-group">
+        <label>Descrizione</label>
+        <input type="text" [(ngModel)]="editRoomForm.description" name="editRoomDescription" class="form-control" />
+      </div>
+      <div class="action-buttons" style="margin-bottom: 18px;">
+        <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+        <button type="button" (click)="closeEditRoom()" class="btn btn-secondary">Annulla</button>
+      </div>
+    </form>
+  </div>
+  }
+
   <div class="card">
     <h3>Camere Attive in Struttura</h3>
     <div class="table-responsive">
@@ -251,7 +290,7 @@
           <th>Max Ospiti</th>
           <th>Stato Pulizia</th>
           <th>Descrizione</th>
-          <th>Azione</th>
+          <th>Azioni</th>
         </tr>
         </thead>
         <tbody>
@@ -263,7 +302,12 @@
           <td>{{ r.maxGuests }}</td>
           <td><span class="badge badge-info">{{ r.cleaningStatus }}</span></td>
           <td>{{ r.description || '-' }}</td>
-          <td><button (click)="removeRoom(r.id)" class="btn btn-danger btn-sm">Elimina</button></td>
+          <td>
+            <div class="action-buttons">
+              <button (click)="openEditRoom(r)" class="btn btn-gold btn-sm">Modifica</button>
+              <button (click)="removeRoom(r.id)" class="btn btn-danger btn-sm">Elimina</button>
+            </div>
+          </td>
         </tr>
         }
         </tbody>

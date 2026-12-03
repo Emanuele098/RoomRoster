@@ -74,6 +74,15 @@ export class AdminComponent implements OnInit {
     guestsCount: 1
   };
 
+  editingRoom: any | null = null;
+  editRoomForm: RoomRequest = {
+    roomNumber: '',
+    type: 'SINGOLA',
+    priceForNight: 80,
+    maxGuests: 1,
+    description: ''
+  };
+
   newRoom: RoomRequest = {
     roomNumber: '',
     type: 'SINGOLA',
@@ -289,19 +298,57 @@ export class AdminComponent implements OnInit {
   }
 
   removeRoom(roomId: number): void {
-    this.clearMessages();
-    this.adminService.deleteRoom(roomId).subscribe({
-      next: () => {
-        this.rooms = this.rooms.filter(r => r.id !== roomId);
-        this.successMessage = 'Camera eliminata con successo';
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        this.errorMessage = err.error?.message || 'Impossibile eliminare la camera';
-        this.cdr.detectChanges();
-      }
-    });
-  }
+      this.clearMessages();
+      this.adminService.deleteRoom(roomId).subscribe({
+        next: () => {
+          this.rooms = this.rooms.filter(r => r.id !== roomId);
+          if (this.editingRoom?.id === roomId) {
+            this.editingRoom = null;
+          }
+          this.successMessage = 'Camera eliminata con successo';
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.errorMessage = err.error?.message || 'Impossibile eliminare la camera';
+          this.cdr.detectChanges();
+        }
+      });
+    }
+
+  openEditRoom(room: any): void {
+      this.clearMessages();
+      this.editingRoom = room;
+      this.editRoomForm = {
+        roomNumber: room.roomNumber,
+        type: room.type,
+        priceForNight: room.priceForNight,
+        maxGuests: room.maxGuests,
+        description: room.description || ''
+      };
+      this.cdr.detectChanges();
+    }
+
+    closeEditRoom(): void {
+      this.editingRoom = null;
+      this.cdr.detectChanges();
+    }
+
+    saveRoomEdit(): void {
+      if (!this.editingRoom) return;
+      this.clearMessages();
+      this.adminService.updateRoom(this.editingRoom.id, this.editRoomForm).subscribe({
+        next: (updated) => {
+          this.rooms = this.rooms.map(r => r.id === updated.id ? updated : r);
+          this.successMessage = `Camera ${updated.roomNumber} aggiornata con successo!`;
+          this.editingRoom = null;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.errorMessage = err.error?.message || 'Errore nella modifica della camera';
+          this.cdr.detectChanges();
+        }
+      });
+    }
 
   // ==================== AZIONI SERVIZI EXTRA ====================
 

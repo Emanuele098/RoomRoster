@@ -94,6 +94,10 @@ export class AdminService {
     return this.http.delete<void>(`${this.apiUrl}/rooms/${roomId}`);
   }
 
+  updateRoom(roomId: number, room: RoomRequest): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/rooms/${roomId}`, room);
+  }
+
   getAllServices(): Observable<AdditionalService[]> {
     return this.http.get<AdditionalService[]>(`${this.apiUrl}/services`);
   }
