@@ -1,6 +1,6 @@
 import { RoomType, CleaningStatus } from './room.model';
 
-export type PaymentStatus = 'UNPAID' | 'PAID' | 'FULLY_PAID' | 'REFUNDED';
+export type PaymentStatus = 'NON_PAGATO' | 'PAGATO' | 'SALDATO' | 'RIMBORSATO';
 export type StayStatus = 'CONFERMATA' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLATA';
 
 export interface ReservationRequest {

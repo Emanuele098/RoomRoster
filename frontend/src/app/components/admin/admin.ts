@@ -51,7 +51,7 @@ export class AdminComponent implements OnInit {
   newService: AdditionalServiceRequest = {
     name: '',
     price: 15,
-    pricingType: 'PER_NIGHT',
+    pricingType: 'PER_NOTTE',
     description: ''
   };
 
@@ -59,7 +59,7 @@ export class AdminComponent implements OnInit {
   editServiceForm: AdditionalServiceRequest = {
     name: '',
     price: 15,
-    pricingType: 'PER_NIGHT',
+    pricingType: 'PER_NOTTE',
     description: ''
   };
 
@@ -146,8 +146,8 @@ export class AdminComponent implements OnInit {
 
   get totalCollectedDeposits(): number {
     return this.reservations
-      .filter(r => r.paymentStatus === 'PAID' || r.paymentStatus === 'FULLY_PAID')
-      .reduce((sum, r) => sum + (r.paymentStatus === 'FULLY_PAID' ? r.totalPrice : r.depositAmount), 0);
+      .filter(r => r.paymentStatus === 'PAGATO' || r.paymentStatus === 'SALDATO')
+      .reduce((sum, r) => sum + (r.paymentStatus === 'SALDATO' ? r.totalPrice : r.depositAmount), 0);
   }
 
   loadUsers(): void {
@@ -354,8 +354,8 @@ export class AdminComponent implements OnInit {
 
   getPricingTypeLabel(type?: ServicePricingType): string {
     switch (type) {
-      case 'PER_NIGHT': return 'Per Notte';
-      case 'PER_PERSON_PER_NIGHT': return 'Per Persona / Notte';
+      case 'PER_NOTTE': return 'Per Notte';
+      case 'PER_PERSONA_PER_NOTTE': return 'Per Persona / Notte';
       default: return 'Fisso a Soggiorno';
     }
   }
@@ -366,7 +366,7 @@ export class AdminComponent implements OnInit {
       next: (created) => {
         this.services = [...this.services, created];
         this.successMessage = `Servizio "${created.name}" creato con successo!`;
-        this.newService = { name: '', price: 15, pricingType: 'PER_NIGHT', description: '' };
+        this.newService = { name: '', price: 15, pricingType: 'PER_NOTTE', description: '' };
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -382,7 +382,7 @@ export class AdminComponent implements OnInit {
     this.editServiceForm = {
       name: svc.name,
       price: svc.price,
-      pricingType: svc.pricingType || 'PER_NIGHT',
+      pricingType: svc.pricingType || 'PER_NOTTE',
       description: svc.description
     };
     this.cdr.detectChanges();
@@ -467,7 +467,7 @@ export class AdminComponent implements OnInit {
   }
 
   cancelReservation(res: AdminReservationResponse): void {
-    const msg = (res.paymentStatus === 'PAID' || res.paymentStatus === 'FULLY_PAID')
+    const msg = (res.paymentStatus === 'PAGATO' || res.paymentStatus === 'SALDATO')
       ? `Annullare la prenotazione #${res.id} di ${res.guestName}? La caparra di ${res.depositAmount}€ verrà rimborsata automaticamente su Stripe.`
       : `Annullare la prenotazione #${res.id} di ${res.guestName}?`;
 

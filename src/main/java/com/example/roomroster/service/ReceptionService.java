@@ -132,14 +132,14 @@ public class ReceptionService {
         if (reservation.getStayStatus() == StayStatus.CANCELLATA) {
             throw new IllegalStateException("Impossibile registrare un pagamento su una prenotazione cancellata");
         }
-        if (reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID) {
+        if (reservation.getPaymentStatus() == PaymentStatus.SALDATO) {
             throw new IllegalStateException("Il saldo totale per questa prenotazione risulta già incassato");
         }
-        if (reservation.getPaymentStatus() == PaymentStatus.REFUNDED) {
+        if (reservation.getPaymentStatus() == PaymentStatus.RIMBORSATO) {
             throw new IllegalStateException("La prenotazione è stata rimborsata");
         }
 
-        reservation.setPaymentStatus(PaymentStatus.FULLY_PAID);
+        reservation.setPaymentStatus(PaymentStatus.SALDATO);
         reservationRepo.save(reservation);
 
         log.info("Saldo completo registrato per prenotazione ID: {}", reservationId);

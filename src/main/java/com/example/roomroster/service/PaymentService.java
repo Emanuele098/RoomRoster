@@ -45,7 +45,7 @@ public class PaymentService {
             throw new IllegalStateException("Non sei autorizzato a pagare questa prenotazione");
         }
 
-        if (reservation.getPaymentStatus() == PaymentStatus.PAID) {
+        if (reservation.getPaymentStatus() == PaymentStatus.PAGATO || reservation.getPaymentStatus() == PaymentStatus.SALDATO) {
             throw new IllegalStateException("La caparra per questa prenotazione è già stata pagata");
         }
 

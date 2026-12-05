@@ -219,7 +219,7 @@ public class AdminService {
         AdditionalService service = new AdditionalService(
                 request.getName().trim(),
                 request.getPrice(),
-                request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NIGHT,
+                request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NOTTE,
                 request.getDescription() != null ? request.getDescription().trim() : ""
         );
         return additionalServiceRepo.save(service);
@@ -239,7 +239,7 @@ public class AdminService {
 
         service.setName(request.getName().trim());
         service.setPrice(request.getPrice());
-        service.setPricingType(request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NIGHT);
+        service.setPricingType(request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NOTTE);
         service.setDescription(request.getDescription() != null ? request.getDescription().trim() : "");
 
         return additionalServiceRepo.save(service);
@@ -351,7 +351,7 @@ public class AdminService {
         reservation.setCheckOut(request.getCheckOut());
         reservation.setGuestsCount(request.getGuestsCount());
         reservation.setTotalPrice(newTotalPrice);
-        if (reservation.getPaymentStatus() == PaymentStatus.UNPAID) {
+        if (reservation.getPaymentStatus() == PaymentStatus.NON_PAGATO) {
             reservation.setDepositAmount(newDepositAmount);
         }
 
@@ -372,11 +372,11 @@ public class AdminService {
             throw new IllegalStateException("Impossibile annullare una prenotazione già in corso o completata");
         }
 
-        if ((reservation.getPaymentStatus() == PaymentStatus.PAID || reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID)
+        if ((reservation.getPaymentStatus() == PaymentStatus.PAGATO || reservation.getPaymentStatus() == PaymentStatus.SALDATO)
                 && reservation.getStripeId() != null) {
             try {
                 paymentService.refundPayment(reservation.getStripeId());
-                reservation.setPaymentStatus(PaymentStatus.REFUNDED);
+                reservation.setPaymentStatus(PaymentStatus.RIMBORSATO);
                 log.info("Rimborso Stripe completato da Admin per prenotazione {}", reservationId);
             } catch (Exception e) {
                 log.error("Rimborso Stripe fallito per prenotazione {}: {}", reservationId, e.getMessage());

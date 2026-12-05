@@ -110,17 +110,17 @@ export class BookingComponent implements OnInit {
 
   getServiceUnitLabel(type?: ServicePricingType): string {
     switch (type) {
-      case 'PER_NIGHT': return '/ notte';
-      case 'PER_PERSON_PER_NIGHT': return '/ persona / notte';
+      case 'PER_NOTTE': return '/ notte';
+      case 'PER_PERSONA_PER_NOTTE': return '/ persona / notte';
       default: return '/ soggiorno';
     }
   }
 
   calculateServiceTotal(service: AdditionalService): number {
     switch (service.pricingType) {
-      case 'PER_NIGHT':
+      case 'PER_NOTTE':
         return service.price * this.nights;
-      case 'PER_PERSON_PER_NIGHT':
+      case 'PER_PERSONA_PER_NOTTE':
         return service.price * this.nights * this.guests;
       default:
         return service.price;

@@ -78,12 +78,12 @@ export class MyReservationsComponent implements OnInit {
 
   getPaymentBadgeClass(status: string): string {
       switch (status) {
-        case 'PAID':
-        case 'FULLY_PAID':
+        case 'PAGATO':
+        case 'SALDATO':
           return 'badge-success';
-        case 'UNPAID':
+        case 'NON_PAGATO':
           return 'badge-warning';
-        case 'REFUNDED':
+        case 'RIMBORSATO':
           return 'badge-danger';
         default:
           return 'badge-secondary';

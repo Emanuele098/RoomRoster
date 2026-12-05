@@ -1,4 +1,4 @@
-export type ServicePricingType = 'PER_STAY' | 'PER_NIGHT' | 'PER_PERSON_PER_NIGHT';
+export type ServicePricingType = 'PER_SOGGIORNO' | 'PER_NOTTE' | 'PER_PERSONA_PER_NOTTE';
 
 export interface AdditionalService {
   id: number;

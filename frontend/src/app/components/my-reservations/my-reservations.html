@@ -31,7 +31,7 @@
         <div class="badges">
           <span class="badge" [ngClass]="getStayBadgeClass(res.stayStatus)">{{ res.stayStatus }}</span>
           <span class="badge" [ngClass]="getPaymentBadgeClass(res.paymentStatus)">
-                {{ res.paymentStatus === 'FULLY_PAID' ? 'Saldato (100%)' : (res.paymentStatus === 'PAID' ? 'Caparra Pagata' : (res.paymentStatus === 'UNPAID' ? 'Caparra Da Pagare' : 'Rimborsato')) }}
+                {{ res.paymentStatus === 'SALDATO' ? 'Saldato (100%)' : (res.paymentStatus === 'PAGATO' ? 'Caparra Pagata' : (res.paymentStatus === 'NON_PAGATO' ? 'Caparra Da Pagare' : 'Rimborsato')) }}
               </span>
         </div>
       </div>
@@ -75,7 +75,7 @@
           <span>🎟️ Mostra il codice <strong>RR-{{ res.id }}-{{ res.roomNumber }}</strong> all'arrivo</span>
         </div>
         <div class="actions">
-          @if (res.paymentStatus === 'UNPAID' && res.stayStatus !== 'CANCELLATA') {
+          @if (res.paymentStatus === 'NON_PAGATO' && res.stayStatus !== 'CANCELLATA') {
           <button (click)="payRemaining(res.id)" class="btn btn-gold btn-sm">Paga Caparra con Stripe 💳</button>
           }
 

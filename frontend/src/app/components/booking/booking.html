@@ -59,7 +59,7 @@
                 <strong>{{ service.name }}</strong>
                 <span class="service-price">
                         + {{ service.price }} € {{ getServiceUnitLabel(service.pricingType) }}
-                        @if (service.pricingType !== 'PER_STAY') {
+                        @if (service.pricingType !== 'PER_SOGGIORNO') {
                           <small>(Totale: {{ calculateServiceTotal(service) }} €)</small>
                         }
                       </span>

@@ -53,7 +53,7 @@ public class Reservation {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 20)
-    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+    private PaymentStatus paymentStatus = PaymentStatus.NON_PAGATO;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "stay_status", nullable = false, length = 20)

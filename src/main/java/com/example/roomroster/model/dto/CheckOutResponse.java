@@ -38,7 +38,7 @@ public class CheckOutResponse {
     }
 
     public static CheckOutResponse fromEntity(Reservation reservation) {
-        float remaining = reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID
+        float remaining = reservation.getPaymentStatus() == PaymentStatus.SALDATO
                 ? 0.0f
                 : Math.round((reservation.getTotalPrice() - reservation.getDepositAmount()) * 100.0f) / 100.0f;
         String guest = reservation.getUser().getName() + " " + reservation.getUser().getSurname();

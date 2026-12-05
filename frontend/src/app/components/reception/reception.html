@@ -74,7 +74,7 @@
       <div><strong>Stato Soggiorno:</strong> <span class="badge badge-info">{{ searchedReservation.stayStatus }}</span></div>
       <div>
         <strong>Pagamento:</strong>
-        <span class="badge" [ngClass]="searchedReservation.paymentStatus === 'FULLY_PAID' ? 'badge-success' : 'badge-warning'">
+        <span class="badge" [ngClass]="searchedReservation.paymentStatus === 'SALDATO' ? 'badge-success' : 'badge-warning'">
             {{ searchedReservation.paymentStatus }}
           </span>
       </div>
@@ -95,7 +95,7 @@
         Esegui Check-out ➔
       </button>
       }
-      @if (searchedReservation.stayStatus !== 'CANCELLATA' && searchedReservation.paymentStatus !== 'FULLY_PAID' && searchedReservation.paymentStatus !== 'REFUNDED') {
+      @if (searchedReservation.stayStatus !== 'CANCELLATA' && searchedReservation.paymentStatus !== 'SALDATO' && searchedReservation.paymentStatus !== 'RIMBORSATO') {
       <button (click)="registerBalancePaid(searchedReservation.id)" class="btn btn-gold btn-sm">
         💶 Registra Saldo Pagato ({{ getRemainingAmount(searchedReservation) | number:'1.2-2' }} €)
       </button>
@@ -120,7 +120,7 @@
         <strong class="balance-amount">{{ lastCheckOut.remainingBalance }} €</strong>
       </div>
     </div>
-    @if (lastCheckOut.remainingBalance > 0 && lastCheckOut.paymentStatus !== 'FULLY_PAID') {
+    @if (lastCheckOut.remainingBalance > 0 && lastCheckOut.paymentStatus !== 'SALDATO') {
     <div style="margin-top: 12px;">
       <button (click)="registerBalancePaid(lastCheckOut.reservationId)" class="btn btn-gold btn-sm">
         💶 Conferma Incasso Saldo ({{ lastCheckOut.remainingBalance }} €)
@@ -180,15 +180,15 @@
             <small>Saldo: <strong>{{ getRemainingAmount(arr) | number:'1.2-2' }} €</strong></small>
           </td>
           <td>
-                    <span class="badge" [ngClass]="arr.paymentStatus === 'FULLY_PAID' ? 'badge-success' : (arr.paymentStatus === 'PAID' ? 'badge-info' : 'badge-warning')">
-                      {{ arr.paymentStatus === 'FULLY_PAID' ? 'SALDATO (100%)' : arr.paymentStatus }}
+                    <span class="badge" [ngClass]="arr.paymentStatus === 'SALDATO' ? 'badge-success' : (arr.paymentStatus === 'PAGATO' ? 'badge-info' : 'badge-warning')">
+                      {{ arr.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : arr.paymentStatus }}
                     </span>
           </td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
             <button (click)="performCheckIn(arr.id)" class="btn btn-success btn-sm">
               Check-in ➔
             </button>
-            @if (arr.paymentStatus !== 'FULLY_PAID') {
+            @if (arr.paymentStatus !== 'SALDATO') {
             <button (click)="registerBalancePaid(arr.id)" class="btn btn-gold btn-sm">
               Salda in Hotel 💶
             </button>
@@ -237,12 +237,12 @@
             <small>Saldo: <strong>{{ getRemainingAmount(guest) | number:'1.2-2' }} €</strong></small>
           </td>
           <td>
-                    <span class="badge" [ngClass]="guest.paymentStatus === 'FULLY_PAID' ? 'badge-success' : (guest.paymentStatus === 'PAID' ? 'badge-info' : 'badge-warning')">
-                      {{ guest.paymentStatus === 'FULLY_PAID' ? 'SALDATO (100%)' : guest.paymentStatus }}
+                    <span class="badge" [ngClass]="guest.paymentStatus === 'SALDATO' ? 'badge-success' : (guest.paymentStatus === 'PAGATO' ? 'badge-info' : 'badge-warning')">
+                      {{ guest.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : guest.paymentStatus }}
                     </span>
           </td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
-            @if (guest.paymentStatus !== 'FULLY_PAID') {
+            @if (guest.paymentStatus !== 'SALDATO') {
             <button (click)="registerBalancePaid(guest.id)" class="btn btn-gold btn-sm">
               Salda in Hotel 💶
             </button>
@@ -289,12 +289,12 @@
           <td>{{ dep.totalPrice }} €</td>
           <td><strong>{{ getRemainingAmount(dep) | number:'1.2-2' }} €</strong></td>
           <td>
-                    <span class="badge" [ngClass]="dep.paymentStatus === 'FULLY_PAID' ? 'badge-success' : 'badge-warning'">
-                      {{ dep.paymentStatus === 'FULLY_PAID' ? 'SALDATO (100%)' : dep.paymentStatus }}
+                    <span class="badge" [ngClass]="dep.paymentStatus === 'SALDATO' ? 'badge-success' : 'badge-warning'">
+                      {{ dep.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : dep.paymentStatus }}
                     </span>
           </td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
-            @if (dep.paymentStatus !== 'FULLY_PAID') {
+            @if (dep.paymentStatus !== 'SALDATO') {
             <button (click)="registerBalancePaid(dep.id)" class="btn btn-gold btn-sm">
               Salda in Hotel 💶
             </button>

@@ -96,7 +96,7 @@ public class ReservationService {
         reservation.setExtraServices(extraServices);
         reservation.setTotalPrice(totalPrice);
         reservation.setDepositAmount(depositAmount);
-        reservation.setPaymentStatus(PaymentStatus.UNPAID);
+        reservation.setPaymentStatus(PaymentStatus.NON_PAGATO);
         reservation.setStayStatus(StayStatus.CONFERMATA);
 
         reservationRepo.save(reservation);
@@ -144,11 +144,11 @@ public class ReservationService {
             throw new IllegalStateException("Impossibile cancellare una prenotazione già in corso o completata");
         }
 
-        if ((reservation.getPaymentStatus() == PaymentStatus.PAID || reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID)
+        if ((reservation.getPaymentStatus() == PaymentStatus.PAGATO || reservation.getPaymentStatus() == PaymentStatus.SALDATO)
                 && reservation.getStripeId() != null) {
             try {
                 paymentService.refundPayment(reservation.getStripeId());
-                reservation.setPaymentStatus(PaymentStatus.REFUNDED);
+                reservation.setPaymentStatus(PaymentStatus.RIMBORSATO);
                 log.info("Rimborso Stripe completato per prenotazione {}", reservationId);
             } catch (Exception e) {
                 log.error("Rimborso Stripe fallito per la prenotazione {}: {}", reservationId, e.getMessage());
@@ -169,26 +169,26 @@ public class ReservationService {
         Reservation reservation = reservationRepo.findById(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
 
-        if (reservation.getPaymentStatus() == PaymentStatus.PAID || reservation.getPaymentStatus() == PaymentStatus.FULLY_PAID) {
+        if (reservation.getPaymentStatus() == PaymentStatus.PAGATO || reservation.getPaymentStatus() == PaymentStatus.SALDATO) {
             return ReservationResponse.fromEntity(reservation);
         }
 
-        reservation.setPaymentStatus(PaymentStatus.PAID);
+        reservation.setPaymentStatus(PaymentStatus.PAGATO);
         reservation.setStripeId(stripeId);
         reservationRepo.save(reservation);
         emailService.sendBookingVoucher(reservation);
 
-        log.info("Stato pagamento aggiornato a PAID per la prenotazione {}", reservationId);
+        log.info("Stato pagamento aggiornato a PAGATO per la prenotazione {}", reservationId);
         return ReservationResponse.fromEntity(reservation);
     }
 
-    // Pulizia automatica ogni 5 minuti delle prenotazioni UNPAID create da oltre 20 minuti
+    // Pulizia automatica ogni 5 minuti delle prenotazioni NON_PAGATO create da oltre 20 minuti
     @Scheduled(fixedRate = 300000)
     @Transactional
     public void cancelExpiredUnpaidReservations() {
         LocalDateTime expirationLimit = LocalDateTime.now().minusMinutes(20);
         List<Reservation> expired = reservationRepo.findByPaymentStatusAndStayStatusAndCreatedAtBefore(
-                PaymentStatus.UNPAID,
+                PaymentStatus.NON_PAGATO,
                 StayStatus.CONFERMATA,
                 expirationLimit
         );

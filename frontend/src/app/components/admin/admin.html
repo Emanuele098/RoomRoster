@@ -332,9 +332,9 @@
       <div class="form-group">
         <label>Modalità Calcolo</label>
         <select [(ngModel)]="newService.pricingType" name="svcPricingType" class="form-control">
-          <option value="PER_STAY">Fisso a Soggiorno</option>
-          <option value="PER_NIGHT">Per Notte</option>
-          <option value="PER_PERSON_PER_NIGHT">Per Persona / Notte</option>
+          <option value="PER_SOGGIORNO">Fisso a Soggiorno</option>
+          <option value="PER_NOTTE">Per Notte</option>
+          <option value="PER_PERSONA_PER_NOTTE">Per Persona / Notte</option>
         </select>
       </div>
       <div class="form-group">
@@ -363,9 +363,9 @@
       <div class="form-group">
         <label>Modalità Calcolo</label>
         <select [(ngModel)]="editServiceForm.pricingType" name="editSvcPricingType" class="form-control">
-          <option value="PER_STAY">Fisso a Soggiorno</option>
-          <option value="PER_NIGHT">Per Notte</option>
-          <option value="PER_PERSON_PER_NIGHT">Per Persona / Notte</option>
+          <option value="PER_SOGGIORNO">Fisso a Soggiorno</option>
+          <option value="PER_NOTTE">Per Notte</option>
+          <option value="PER_PERSONA_PER_NOTTE">Per Persona / Notte</option>
         </select>
       </div>
       <div class="form-group">
@@ -529,10 +529,10 @@
           </td>
           <td>
                   <span class="badge" [ngClass]="{
-                    'badge-success': res.paymentStatus === 'PAID' || res.paymentStatus === 'FULLY_PAID',
-                    'badge-warning': res.paymentStatus === 'UNPAID',
-                    'badge-info': res.paymentStatus === 'REFUNDED'
-                  }">{{ res.paymentStatus === 'FULLY_PAID' ? 'SALDATO (100%)' : res.paymentStatus }}</span>
+                    'badge-success': res.paymentStatus === 'PAGATO' || res.paymentStatus === 'SALDATO',
+                    'badge-warning': res.paymentStatus === 'NON_PAGATO',
+                    'badge-info': res.paymentStatus === 'RIMBORSATO'
+                  }">{{ res.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : res.paymentStatus }}</span>
           </td>
           <td>
                   <span class="badge" [ngClass]="{

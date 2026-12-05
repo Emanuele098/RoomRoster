@@ -133,7 +133,7 @@ export class ReceptionComponent implements OnInit {
     this.receptionService.checkIn(reservationId).subscribe({
       next: (res) => {
         this.successMessage = `Check-in completato con successo per Camera ${res.roomNumber}!`;
-        if (res.paymentStatus !== 'FULLY_PAID') {
+        if (res.paymentStatus !== 'SALDATO') {
           this.lastCheckedIn = res;
         }
         if (this.searchedReservation?.id === res.id) {
@@ -212,7 +212,7 @@ export class ReceptionComponent implements OnInit {
   }
 
   getRemainingAmount(res: ReservationResponse): number {
-    if (res.paymentStatus === 'FULLY_PAID') return 0;
+    if (res.paymentStatus === 'SALDATO') return 0;
     return Math.round((res.totalPrice - res.depositAmount) * 100) / 100;
   }
 
