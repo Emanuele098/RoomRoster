@@ -200,6 +200,37 @@ public class AdminService {
         roomRepo.delete(room);
     }
 
+    @Transactional
+    public Room updateRoom(Long roomId, RoomRequest request) {
+        Room room = roomRepo.findById(roomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Camera non trovata: " + roomId));
+
+        if (request.getRoomNumber() == null || request.getRoomNumber().isBlank()) {
+            throw new IllegalArgumentException("Il numero camera è obbligatorio");
+        }
+        String normalizedNumber = request.getRoomNumber().trim();
+        if (!room.getRoomNumber().equalsIgnoreCase(normalizedNumber) && roomRepo.existsByRoomNumber(normalizedNumber)) {
+            throw new IllegalStateException("Esiste già una camera con il numero " + normalizedNumber);
+        }
+        if (request.getType() == null) {
+            throw new IllegalArgumentException("La tipologia della camera è obbligatoria");
+        }
+        if (request.getPriceForNight() == null || request.getPriceForNight() <= 0) {
+            throw new IllegalArgumentException("Il prezzo per notte deve essere maggiore di zero");
+        }
+        if (request.getMaxGuests() == null || request.getMaxGuests() <= 0) {
+            throw new IllegalArgumentException("Il numero massimo di ospiti deve essere almeno 1");
+        }
+
+        room.setRoomNumber(normalizedNumber);
+        room.setType(request.getType());
+        room.setPriceForNight(request.getPriceForNight());
+        room.setMaxGuests(request.getMaxGuests());
+        room.setDescription(request.getDescription() != null ? request.getDescription().trim() : "");
+
+        return roomRepo.save(room);
+    }
+
     // ==================== GESTIONE SERVIZI EXTRA ====================
 
     @Transactional(readOnly = true)
@@ -255,37 +286,6 @@ public class AdminService {
         }
 
         additionalServiceRepo.delete(service);
-    }
-
-    @Transactional
-    public Room updateRoom(Long roomId, RoomRequest request) {
-        Room room = roomRepo.findById(roomId)
-                .orElseThrow(() -> new ResourceNotFoundException("Camera non trovata: " + roomId));
-
-        if (request.getRoomNumber() == null || request.getRoomNumber().isBlank()) {
-            throw new IllegalArgumentException("Il numero camera è obbligatorio");
-        }
-        String normalizedNumber = request.getRoomNumber().trim();
-        if (!room.getRoomNumber().equalsIgnoreCase(normalizedNumber) && roomRepo.existsByRoomNumber(normalizedNumber)) {
-            throw new IllegalStateException("Esiste già una camera con il numero " + normalizedNumber);
-        }
-        if (request.getType() == null) {
-            throw new IllegalArgumentException("La tipologia della camera è obbligatoria");
-        }
-        if (request.getPriceForNight() == null || request.getPriceForNight() <= 0) {
-            throw new IllegalArgumentException("Il prezzo per notte deve essere maggiore di zero");
-        }
-        if (request.getMaxGuests() == null || request.getMaxGuests() <= 0) {
-            throw new IllegalArgumentException("Il numero massimo di ospiti deve essere almeno 1");
-        }
-
-        room.setRoomNumber(normalizedNumber);
-        room.setType(request.getType());
-        room.setPriceForNight(request.getPriceForNight());
-        room.setMaxGuests(request.getMaxGuests());
-        room.setDescription(request.getDescription() != null ? request.getDescription().trim() : "");
-
-        return roomRepo.save(room);
     }
 
     // ==================== GESTIONE PRENOTAZIONI ====================

@@ -71,6 +71,13 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @PutMapping("/rooms/{roomId}")
+    public ResponseEntity<Room> updateRoom(
+            @PathVariable Long roomId,
+            @RequestBody RoomRequest request) {
+        return ResponseEntity.ok(adminService.updateRoom(roomId, request));
+    }
+
     @GetMapping("/services")
     public ResponseEntity<List<AdditionalService>> getAllServices() {
         return ResponseEntity.ok(adminService.getAllServices());
@@ -115,12 +122,5 @@ public class AdminController {
     public ResponseEntity<Void> deleteReservation(@PathVariable Long reservationId) {
         adminService.deleteReservation(reservationId);
         return ResponseEntity.noContent().build();
-    }
-
-    @PutMapping("/rooms/{roomId}")
-    public ResponseEntity<Room> updateRoom(
-            @PathVariable Long roomId,
-            @RequestBody RoomRequest request) {
-        return ResponseEntity.ok(adminService.updateRoom(roomId, request));
     }
 }
