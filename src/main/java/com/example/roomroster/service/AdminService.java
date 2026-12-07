@@ -72,17 +72,13 @@ public class AdminService {
     }
 
     @Transactional
-    public UsersResponse updateUser(Long userId, Register request, Long currentAdminId) {
+    public UsersResponse updateUser(Long userId, AdminUserUpdateRequest request, Long currentAdminId) {
         if (userId.equals(currentAdminId)) {
             throw new IllegalStateException("Non puoi modificare il tuo stesso account da questa sezione");
         }
 
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Utente non trovato: " + userId));
-
-        if (user.getRole() == Role.AMMINISTRATORE) {
-            throw new IllegalStateException("Non puoi modificare il profilo di un altro amministratore");
-        }
 
         if (request.getName() == null || request.getName().isBlank()
                 || request.getSurname() == null || request.getSurname().isBlank()) {
@@ -103,6 +99,10 @@ public class AdminService {
 
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
+        }
+
+        if (request.getRole() != null) {
+            user.setRole(request.getRole());
         }
 
         usersRepo.save(user);

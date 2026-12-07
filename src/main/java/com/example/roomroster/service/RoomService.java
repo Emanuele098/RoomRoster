@@ -22,6 +22,19 @@ public class RoomService {
 
     @Transactional(readOnly = true)
     public List<RoomResponse> findAvailableRooms(LocalDate checkIn, LocalDate checkOut, Integer guests, RoomType type) {
+        if (checkIn == null || checkOut == null) {
+            throw new IllegalArgumentException("Le date di check-in e check-out sono obbligatorie");
+        }
+        if (checkIn.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("La data di check-in non può essere nel passato");
+        }
+        if (!checkOut.isAfter(checkIn)) {
+            throw new IllegalArgumentException("La data di check-in deve precedere la data di check-out");
+        }
+        if (guests == null || guests <= 0) {
+            throw new IllegalArgumentException("Il numero di ospiti deve essere almeno 1");
+        }
+
         log.info("Ricerca camere disponibili dal {} al {} per {} ospiti", checkIn, checkOut, guests);
 
         return roomRepo.findAvailableRooms(checkIn, checkOut, guests, type)

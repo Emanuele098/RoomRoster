@@ -34,7 +34,7 @@ public class AdminController {
     @PutMapping("/users/{userId}")
     public ResponseEntity<UsersResponse> updateUser(
             @PathVariable Long userId,
-            @RequestBody Register request,
+            @RequestBody AdminUserUpdateRequest request,
             @AuthenticationPrincipal Users currentAdmin) {
         return ResponseEntity.ok(adminService.updateUser(userId, request, currentAdmin.getId()));
     }
