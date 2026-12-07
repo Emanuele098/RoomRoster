@@ -17,7 +17,6 @@ export class ReceptionComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   activeTab: 'arrivals' | 'inHouse' | 'departures' | 'rooms' = 'arrivals';
-  selectedDate: string = '';
 
   // Ricerca rapida QR Code
   qrSearchCode: string = '';
@@ -38,7 +37,6 @@ export class ReceptionComponent implements OnInit {
   lastCheckOut?: CheckOutResponse;
 
   ngOnInit(): void {
-    this.selectedDate = new Date().toISOString().split('T')[0];
     this.loadAllData();
   }
 
@@ -50,7 +48,7 @@ export class ReceptionComponent implements OnInit {
   }
 
   loadArrivals(): void {
-    this.receptionService.getArrivals(this.selectedDate).subscribe({
+    this.receptionService.getArrivals().subscribe({
       next: (data) => {
         this.arrivals = data;
         this.cdr.detectChanges();
@@ -76,7 +74,7 @@ export class ReceptionComponent implements OnInit {
   }
 
   loadDepartures(): void {
-    this.receptionService.getDepartures(this.selectedDate).subscribe({
+    this.receptionService.getDepartures().subscribe({
       next: (data) => {
         this.departures = data;
         this.cdr.detectChanges();
@@ -99,11 +97,6 @@ export class ReceptionComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
-  }
-
-  onDateChange(): void {
-    this.loadArrivals();
-    this.loadDepartures();
   }
 
   searchByQrCode(): void {

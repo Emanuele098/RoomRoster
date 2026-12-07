@@ -31,11 +31,11 @@
           <div class="dates-grid">
             <div class="date-box">
               <span class="date-label">Check-in</span>
-              <span class="date-val">{{ checkIn }}</span>
+              <span class="date-val">{{ checkIn | date:'dd/MM/yyyy' }}</span>
             </div>
             <div class="date-box">
               <span class="date-label">Check-out</span>
-              <span class="date-val">{{ checkOut }}</span>
+              <span class="date-val">{{ checkOut | date:'dd/MM/yyyy' }}</span>
             </div>
             <div class="date-box">
               <span class="date-label">Durata</span>

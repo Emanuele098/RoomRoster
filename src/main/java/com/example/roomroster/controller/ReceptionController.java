@@ -39,7 +39,7 @@ public class ReceptionController {
 
     @GetMapping("/lookup")
     public ResponseEntity<ReservationResponse> lookupByCode(@RequestParam String code) {
-        return ResponseEntity.ok(receptionService.findByTicketCode(code));
+        return ResponseEntity.ok(receptionService.findReservationByCode(code));
     }
 
     @PostMapping("/check-in/{reservationId}")

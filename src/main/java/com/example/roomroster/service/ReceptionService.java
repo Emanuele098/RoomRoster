@@ -14,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Service
 @AllArgsConstructor
@@ -56,23 +54,21 @@ public class ReceptionService {
     }
 
     @Transactional(readOnly = true)
-    public ReservationResponse findByTicketCode(String code) {
+    public ReservationResponse findReservationByCode(String code) {
         if (code == null || code.isBlank()) {
-            throw new IllegalArgumentException("Inserisci un codice voucher o un ID prenotazione");
+            throw new IllegalArgumentException("Inserisci il numero di prenotazione (es. #12 o 12)");
         }
 
-        String normalized = code.trim().toUpperCase();
-        // Supporta formati: "RR-12-101", "RR-RES-12", "#12" oppure "12"
-        Matcher matcher = Pattern.compile("^(?:RR-(?:RES-)?)?#?(\\d+)(?:-.*)?$").matcher(normalized);
-        if (!matcher.matches()) {
-            throw new IllegalArgumentException("Formato codice QR non valido. Usa es. RR-12-101 oppure l'ID numerico");
+        String cleanCode = code.trim().replace("#", "");
+
+        try {
+            Long reservationId = Long.parseLong(cleanCode);
+            Reservation reservation = reservationRepo.findById(reservationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Nessuna prenotazione trovata con numero: #" + reservationId));
+            return ReservationResponse.fromEntity(reservation);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Inserisci un numero di prenotazione valido (es. #12 o 12)");
         }
-
-        Long reservationId = Long.parseLong(matcher.group(1));
-        Reservation reservation = reservationRepo.findById(reservationId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nessuna prenotazione trovata con codice: " + code));
-
-        return ReservationResponse.fromEntity(reservation);
     }
 
     @Transactional

@@ -39,11 +39,11 @@
       <div class="res-details">
         <div class="detail-box">
           <span class="label">Check-in</span>
-          <span class="val">{{ res.checkIn }}</span>
+          <span class="val">{{ res.checkIn | date:'dd/MM/yyyy' }}</span>
         </div>
         <div class="detail-box">
           <span class="label">Check-out</span>
-          <span class="val">{{ res.checkOut }}</span>
+          <span class="val">{{ res.checkOut | date:'dd/MM/yyyy' }}</span>
         </div>
         <div class="detail-box">
           <span class="label">Ospiti</span>
@@ -72,7 +72,7 @@
 
       <div class="res-footer">
         <div class="qr-hint">
-          <span>🎟️ Mostra il codice <strong>RR-{{ res.id }}-{{ res.roomNumber }}</strong> all'arrivo</span>
+          <span>🎟️ Mostra il numero <strong>#{{ res.id }}</strong> alla reception all'arrivo</span>
         </div>
         <div class="actions">
           @if (res.paymentStatus === 'NON_PAGATO' && res.stayStatus !== 'CANCELLATA') {

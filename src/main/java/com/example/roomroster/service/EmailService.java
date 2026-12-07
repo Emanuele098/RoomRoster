@@ -23,7 +23,7 @@ public class EmailService {
         String userEmail = reservation.getUser().getEmail();
         String roomNumber = reservation.getRoom().getRoomNumber();
         Long resId = reservation.getId();
-        Float balance = Math.round((reservation.getTotalPrice() - reservation.getDepositAmount()) * 100.0f) / 100.0f;
+        float balance = Math.round((reservation.getTotalPrice() - reservation.getDepositAmount()) * 100.0f) / 100.0f;
 
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();

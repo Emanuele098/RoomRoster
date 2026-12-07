@@ -4,11 +4,6 @@
       <h2>Dashboard Reception 🛎️</h2>
       <p class="text-muted">Gestione operativa giornaliera di arrivi, ospiti in struttura, partenze, saldi e pulizia camere.</p>
     </div>
-
-    <div class="date-selector card">
-      <label>Data di riferimento:</label>
-      <input type="date" [(ngModel)]="selectedDate" (change)="onDateChange()" class="form-control" />
-    </div>
   </div>
 
   <!-- Barra Ricerca Rapida QR Code / Codice Prenotazione -->
@@ -70,7 +65,7 @@
       <button (click)="clearQrSearch()" class="btn-close">✕</button>
     </div>
     <div class="checkout-grid">
-      <div><strong>Soggiorno:</strong> {{ searchedReservation.checkIn }} → {{ searchedReservation.checkOut }} ({{ searchedReservation.guestsCount }} osp.)</div>
+      <<div><strong>Soggiorno:</strong> {{ searchedReservation.checkIn | date:'dd/MM/yyyy' }} → {{ searchedReservation.checkOut | date:'dd/MM/yyyy' }} ({{ searchedReservation.guestsCount }} osp.)</div>
       <div><strong>Stato Soggiorno:</strong> <span class="badge badge-info">{{ searchedReservation.stayStatus }}</span></div>
       <div>
         <strong>Pagamento:</strong>
@@ -173,7 +168,7 @@
           <td>#{{ arr.id }}</td>
           <td><strong>{{ arr.roomNumber }}</strong></td>
           <td>{{ arr.roomType }}</td>
-          <td>{{ arr.checkOut }}</td>
+          <td>{{ arr.checkOut | date:'dd/MM/yyyy' }}</td>
           <td>{{ arr.guestsCount }}</td>
           <td>
             <div>Caparra: {{ arr.depositAmount }} €</div>
@@ -230,7 +225,7 @@
           <td>#{{ guest.id }}</td>
           <td><strong>{{ guest.roomNumber }}</strong></td>
           <td>{{ guest.roomType }}</td>
-          <td>{{ guest.checkIn }} → {{ guest.checkOut }}</td>
+          <td>{{ guest.checkIn | date:'dd/MM/yyyy' }} → {{ guest.checkOut | date:'dd/MM/yyyy' }}</td>
           <td>{{ guest.guestsCount }}</td>
           <td>
             <div>Totale: {{ guest.totalPrice }} €</div>
@@ -285,7 +280,7 @@
         <tr>
           <td>#{{ dep.id }}</td>
           <td><strong>{{ dep.roomNumber }}</strong></td>
-          <td>{{ dep.checkIn }}</td>
+          <td>{{ dep.checkIn | date:'dd/MM/yyyy' }}</td>
           <td>{{ dep.totalPrice }} €</td>
           <td><strong>{{ getRemainingAmount(dep) | number:'1.2-2' }} €</strong></td>
           <td>
