@@ -33,24 +33,43 @@ export class HomeComponent implements OnInit {
     const future = new Date();
     future.setDate(today.getDate() + 3);
 
-    this.checkIn = today.toISOString().split('T')[0];
-    this.checkOut = future.toISOString().split('T')[0];
+    this.checkIn = this.formatLocalDate(today);
+    this.checkOut = this.formatLocalDate(future);
 
     // Cerca automaticamente al caricamento iniziale
     this.searchRooms();
   }
 
+  // Formatta una data in YYYY-MM-DD usando il fuso orario locale
+  private formatLocalDate(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  // In caso di errore: mostra il messaggio e svuota i risultati (0 camere)
+  private showSearchError(message: string): void {
+    this.errorMessage = message;
+    this.availableRooms = [];
+    this.isLoading = false;
+    this.cdr.detectChanges();
+  }
+
   searchRooms(): void {
     this.errorMessage = '';
     if (!this.checkIn || !this.checkOut) {
-      this.errorMessage = 'Inserisci sia la data di check-in che di check-out';
-      this.cdr.detectChanges();
+      this.showSearchError('Inserisci sia la data di check-in che di check-out');
+      return;
+    }
+
+    if (this.checkIn < this.formatLocalDate(new Date())) {
+      this.showSearchError('La data di check-in non può essere nel passato');
       return;
     }
 
     if (this.checkIn >= this.checkOut) {
-      this.errorMessage = 'La data di check-in deve precedere la data di check-out';
-      this.cdr.detectChanges();
+      this.showSearchError('La data di check-in deve precedere la data di check-out');
       return;
     }
 
@@ -67,9 +86,7 @@ export class HomeComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Errore durante la ricerca delle camere';
-        this.isLoading = false;
-        this.cdr.detectChanges();
+        this.showSearchError(err.error?.message || 'Errore durante la ricerca delle camere');
       }
     });
   }

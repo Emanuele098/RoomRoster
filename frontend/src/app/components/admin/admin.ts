@@ -9,7 +9,8 @@ import {
   RoomRequest,
   UsersResponse
 } from '../../services/admin.service';
-import { RegisterRequest } from '../../models/auth.model';
+import { AuthService } from '../../services/auth.service';
+import { AdminUserUpdateRequest, RegisterRequest, Role } from '../../models/auth.model';
 import { StayStatus } from '../../models/reservation.model';
 import { AdditionalService, ServicePricingType } from '../../models/service.model';
 
@@ -22,6 +23,7 @@ import { AdditionalService, ServicePricingType } from '../../models/service.mode
 })
 export class AdminComponent implements OnInit {
   private adminService = inject(AdminService);
+  private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
 
   activeTab: 'users' | 'rooms' | 'services' | 'reservations' = 'users';
@@ -32,6 +34,7 @@ export class AdminComponent implements OnInit {
 
   clientSearchQuery = '';
   receptionistSearchQuery = '';
+  adminSearchQuery = '';
 
   newReceptionist: RegisterRequest = {
     name: '',
@@ -41,11 +44,12 @@ export class AdminComponent implements OnInit {
   };
 
   editingUser: UsersResponse | null = null;
-  editUserForm: RegisterRequest = {
+  editUserForm: AdminUserUpdateRequest = {
     name: '',
     surname: '',
     email: '',
-    password: ''
+    password: '',
+    role: 'CLIENTE'
   };
 
   newService: AdditionalServiceRequest = {
@@ -123,8 +127,24 @@ export class AdminComponent implements OnInit {
       );
   }
 
+  isCurrentUser(user: UsersResponse): boolean {
+    const me = this.authService.currentUserEmail();
+    return !!me && me.toLowerCase() === user.email.toLowerCase();
+  }
+
+  get administrators(): UsersResponse[] {
+    const q = this.adminSearchQuery.trim().toLowerCase();
+    return this.users
+      .filter(u => u.role === 'AMMINISTRATORE')
+      .filter(u => !q ||
+        u.name.toLowerCase().includes(q) ||
+        u.surname.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q)
+      );
+  }
+
   get totalManagedAccountsCount(): number {
-    return this.users.filter(u => u.role === 'CLIENTE' || u.role === 'RECEPTIONIST').length;
+    return this.users.length;
   }
 
   get filteredReservations(): AdminReservationResponse[] {
@@ -222,12 +242,18 @@ export class AdminComponent implements OnInit {
 
   openEditUser(user: UsersResponse): void {
     this.clearMessages();
+    if (this.isCurrentUser(user)) {
+      this.errorMessage = 'Non puoi modificare il tuo stesso profilo da questa sezione';
+      this.cdr.detectChanges();
+      return;
+    }
     this.editingUser = user;
     this.editUserForm = {
       name: user.name,
       surname: user.surname,
       email: user.email,
-      password: ''
+      password: '',
+      role: user.role
     };
     this.cdr.detectChanges();
   }
@@ -244,8 +270,12 @@ export class AdminComponent implements OnInit {
     this.adminService.updateUser(this.editingUser.id, this.editUserForm).subscribe({
       next: (updated) => {
         this.users = this.users.map(u => u.id === updated.id ? updated : u);
-        const label = updated.role === 'RECEPTIONIST' ? 'Receptionist' : 'Cliente';
-        this.successMessage = `Profilo ${label} (${updated.name} ${updated.surname}) aggiornato con successo`;
+        const labels: Record<Role, string> = {
+          CLIENTE: 'Cliente',
+          RECEPTIONIST: 'Receptionist',
+          AMMINISTRATORE: 'Amministratore'
+        };
+        this.successMessage = `Profilo ${labels[updated.role]} (${updated.name} ${updated.surname}) aggiornato con successo`;
         this.editingUser = null;
         this.cdr.detectChanges();
       },

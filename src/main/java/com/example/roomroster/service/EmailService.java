@@ -19,11 +19,11 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    // 1. Invia il voucher con il QR Code per il check-in
     public void sendBookingVoucher(Reservation reservation) {
         String userEmail = reservation.getUser().getEmail();
         String roomNumber = reservation.getRoom().getRoomNumber();
         Long resId = reservation.getId();
+        Float balance = Math.round((reservation.getTotalPrice() - reservation.getDepositAmount()) * 100.0f) / 100.0f;
 
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
@@ -32,19 +32,14 @@ public class EmailService {
             helper.setTo(userEmail);
             helper.setSubject("Voucher Prenotazione - RoomRoster");
 
-            // Codice univoco e QR Code per la reception
-            String ticketCode = "RR-" + resId + "-" + roomNumber;
-            String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + ticketCode;
-
-            // Template semplice in HTML
             String htmlContent = "<h2>Grazie per la tua prenotazione!</h2>" +
                     "<p>Il pagamento della caparra è confermato.</p>" +
+                    "<p><strong>Numero prenotazione:</strong> #" + resId + "</p>" +
                     "<p><strong>Camera:</strong> " + roomNumber + " (" + reservation.getRoom().getType() + ")</p>" +
                     "<p><strong>Date:</strong> dal " + reservation.getCheckIn() + " al " + reservation.getCheckOut() + "</p>" +
                     "<p><strong>Caparra versata:</strong> " + reservation.getDepositAmount() + " &euro;</p>" +
-                    "<p>Mostra questo QR Code alla reception per il check-in rapido:</p>" +
-                    "<img src=\"" + qrCodeUrl + "\" alt=\"QR Code\"/>" +
-                    "<p>Codice: <code>" + ticketCode + "</code></p>";
+                    "<p><strong>Saldo da pagare:</strong> " + balance + " &euro;</p>" +
+                    "<p>Comunica il numero di prenotazione alla reception al momento del check-in.</p>";
 
             helper.setText(htmlContent, true);
             mailSender.send(mimeMessage);
@@ -55,7 +50,6 @@ public class EmailService {
         }
     }
 
-    // 2. Invia la notifica di cancellazione
     public void sendCancellationNotice(Reservation reservation) {
         String userEmail = reservation.getUser().getEmail();
         SimpleMailMessage message = new SimpleMailMessage();

@@ -13,7 +13,7 @@
 
   <div class="admin-tabs">
     <button class="admin-tab-btn" [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">
-      <span>👥 Clienti & Receptionist</span>
+      <span>👥 Utenti & Staff</span>
       <span class="tab-count">{{ totalManagedAccountsCount }}</span>
     </button>
     <button class="admin-tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
@@ -63,6 +63,14 @@
         <div class="form-group">
           <label>Nuova Password (opzionale)</label>
           <input type="password" [(ngModel)]="editUserForm.password" name="editClientPassword" class="form-control" placeholder="Lascia vuoto per non cambiare" />
+        </div>
+        <div class="form-group">
+          <label>Ruolo</label>
+          <select [(ngModel)]="editUserForm.role" name="editClientRole" class="form-control">
+            <option value="CLIENTE">Cliente</option>
+            <option value="RECEPTIONIST">Receptionist</option>
+            <option value="AMMINISTRATORE">Amministratore</option>
+          </select>
         </div>
         <div class="action-buttons" style="margin-bottom: 18px;">
           <button type="submit" class="btn btn-primary">Salva Modifiche</button>
@@ -162,6 +170,14 @@
           <label>Nuova Password (opzionale)</label>
           <input type="password" [(ngModel)]="editUserForm.password" name="editRecPassword" class="form-control" placeholder="Lascia vuoto per non cambiare" />
         </div>
+        <div class="form-group">
+          <label>Ruolo</label>
+          <select [(ngModel)]="editUserForm.role" name="editRecRole" class="form-control">
+            <option value="CLIENTE">Cliente</option>
+            <option value="RECEPTIONIST">Receptionist</option>
+            <option value="AMMINISTRATORE">Amministratore</option>
+          </select>
+        </div>
         <div class="action-buttons" style="margin-bottom: 18px;">
           <button type="submit" class="btn btn-primary">Salva Modifiche</button>
           <button type="button" (click)="closeEditUser()" class="btn btn-secondary">Annulla</button>
@@ -198,6 +214,97 @@
         } @empty {
         <tr>
           <td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Nessun receptionist registrato.</td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 2rem;">
+    <div class="filters-bar">
+      <div>
+        <h3 style="margin-bottom: 4px;">🛡️ Amministratori ({{ administrators.length }})</h3>
+        <p class="guest-sub" style="margin: 0;">Visualizza gli amministratori e modifica i loro dati o il ruolo.</p>
+      </div>
+      <input type="text" [(ngModel)]="adminSearchQuery" placeholder="Cerca amministratore per nome o email..." class="form-control filter-search" />
+    </div>
+
+    @if (editingUser && editingUser.role === 'AMMINISTRATORE') {
+    <div class="card edit-box">
+      <div class="edit-box-header">
+        <h4 style="margin: 0;">Modifica Amministratore — {{ editingUser.name }} {{ editingUser.surname }}</h4>
+        <button type="button" (click)="closeEditUser()" class="btn btn-secondary btn-sm">Chiudi ✕</button>
+      </div>
+      <form (ngSubmit)="saveUserEdit()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" [(ngModel)]="editUserForm.name" name="editAdmName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Cognome</label>
+          <input type="text" [(ngModel)]="editUserForm.surname" name="editAdmSurname" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="editUserForm.email" name="editAdmEmail" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Nuova Password (opzionale)</label>
+          <input type="password" [(ngModel)]="editUserForm.password" name="editAdmPassword" class="form-control" placeholder="Lascia vuoto per non cambiare" />
+        </div>
+        <div class="form-group">
+          <label>Ruolo</label>
+          <select [(ngModel)]="editUserForm.role" name="editAdmRole" class="form-control">
+            <option value="CLIENTE">Cliente</option>
+            <option value="RECEPTIONIST">Receptionist</option>
+            <option value="AMMINISTRATORE">Amministratore</option>
+          </select>
+        </div>
+        <div class="action-buttons" style="margin-bottom: 18px;">
+          <button type="submit" class="btn btn-primary">Salva Modifiche</button>
+          <button type="button" (click)="closeEditUser()" class="btn btn-secondary">Annulla</button>
+        </div>
+      </form>
+    </div>
+    }
+
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>N.</th>
+          <th>Nome e Cognome</th>
+          <th>Email</th>
+          <th>Ruolo</th>
+          <th>Azioni</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (a of administrators; track a.id; let idx = $index) {
+        <tr>
+          <td>{{ idx + 1 }}</td>
+          <td>
+            <strong>{{ a.name }} {{ a.surname }}</strong>
+            @if (isCurrentUser(a)) {
+            <span class="badge badge-warning" style="margin-left: 6px;">Tu</span>
+            }
+          </td>
+          <td>{{ a.email }}</td>
+          <td><span class="badge badge-info">AMMINISTRATORE</span></td>
+          <td>
+            @if (isCurrentUser(a)) {
+            <span class="guest-sub" style="margin: 0;">Il tuo profilo non è modificabile qui</span>
+            } @else {
+            <div class="action-buttons">
+              <button (click)="openEditUser(a)" class="btn btn-gold btn-sm">Modifica</button>
+            </div>
+            }
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Nessun amministratore trovato.</td>
         </tr>
         }
         </tbody>
@@ -518,7 +625,7 @@
             <div class="guest-sub">{{ res.roomType }} ({{ res.guestsCount }} osp.)</div>
           </td>
           <td>
-            <div>{{ res.checkIn }} → {{ res.checkOut }}</div>
+            <div>{{ res.checkIn | date }} → {{ res.checkOut | date }}</div>
             @if (res.extraServices.length > 0) {
             <div class="guest-sub">Extra: {{ res.extraServices.join(', ') }}</div>
             }

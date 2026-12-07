@@ -14,12 +14,12 @@
   <!-- Barra Ricerca Rapida QR Code / Codice Prenotazione -->
   <div class="card" style="margin-bottom: 1.5rem; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
     <div style="flex: 1; min-width: 240px;">
-      <label style="display: block; font-weight: 600; margin-bottom: 4px;">📷 Ricerca Rapida Voucher / QR Code</label>
+      <label style="display: block; font-weight: 600; margin-bottom: 4px;">🔎 Ricerca Rapida Prenotazione</label>
       <input
         type="text"
         [(ngModel)]="qrSearchCode"
         (keyup.enter)="searchByQrCode()"
-        placeholder="Scansiona o digita codice (es. RR-12-101, RR-RES-12 o 12)..."
+        placeholder="Digita il numero di prenotazione (es. 12 oppure #12)..."
         class="form-control" />
     </div>
     <div style="display: flex; gap: 8px; align-self: flex-end;">

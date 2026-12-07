@@ -7,6 +7,14 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface AdminUserUpdateRequest {
+  name: string;
+  surname: string;
+  email: string;
+  password: string;
+  role: Role;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

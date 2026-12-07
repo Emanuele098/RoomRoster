@@ -39,7 +39,7 @@
       </form>
 
       @if (errorMessage) {
-        <div class="alert alert-danger">{{ errorMessage }}</div>
+      <div class="alert alert-danger">{{ errorMessage }}</div>
       }
     </div>
   </div>
@@ -48,45 +48,50 @@
 <!-- Risultati della Ricerca -->
 <section class="results-section container">
   <h2>Camere Disponibili</h2>
-  <p class="section-desc">Date selezionate: dal <strong>{{ checkIn }}</strong> al <strong>{{ checkOut }}</strong> per <strong>{{ guests }} ospiti</strong></p>
+  <p class="section-desc">Date selezionate: dal <strong>{{ checkIn | date }}</strong> al <strong>{{ checkOut | date }}</strong> per <strong>{{ guests }} ospiti</strong></p>
 
   @if (isLoading) {
-    <div class="loading-state">Caricamento delle camere disponibili... ⏳</div>
-  } @else if (availableRooms.length === 0 && hasSearched) {
-    <div class="empty-state card">
-      <p>😔 Nessuna camera disponibile per le date e i parametri selezionati.</p>
-      <small>Prova a cambiare le date o a ridurre il numero di ospiti.</small>
-    </div>
+  <div class="loading-state">Caricamento delle camere disponibili... ⏳</div>
+  } @else if (availableRooms.length === 0 && (hasSearched || errorMessage)) {
+  <div class="empty-state card">
+    @if (errorMessage) {
+    <p>⚠️ Nessuna camera da mostrare: correggi i parametri di ricerca.</p>
+    <small>I risultati compariranno dopo una ricerca con date e ospiti validi.</small>
+    } @else {
+    <p>😔 Nessuna camera disponibile per le date e i parametri selezionati.</p>
+    <small>Prova a cambiare le date o a ridurre il numero di ospiti.</small>
+    }
+  </div>
   } @else {
-    <div class="rooms-grid">
-      @for (room of availableRooms; track room.id) {
-        <div class="room-card card">
-          <div class="room-header">
-            <span class="room-badge" [ngClass]="getRoomBadgeClass(room.type)">{{ room.type }}</span>
-            <span class="room-number">Camera {{ room.number }}</span>
-          </div>
+  <div class="rooms-grid">
+    @for (room of availableRooms; track room.id) {
+    <div class="room-card card">
+      <div class="room-header">
+        <span class="room-badge" [ngClass]="getRoomBadgeClass(room.type)">{{ room.type }}</span>
+        <span class="room-number">Camera {{ room.number }}</span>
+      </div>
 
-          <div class="room-body">
-            <h3>{{ room.type === 'SUITE' ? 'Suite Presidenziale' : (room.type === 'MATRIMONIALE' ? 'Camera Matrimoniale Comfort' : 'Camera Singola Standard') }}</h3>
-            <p class="room-desc">{{ room.description || 'Stanza confortevole dotata di Wi-Fi gratuito, climatizzatore e bagno privato.' }}</p>
-            <div class="room-features">
-              <span>👥 Max {{ room.maxGuests }} Ospiti</span>
-              <span>📶 Wi-Fi Alta Velocità</span>
-              <span>❄️ Climatizzata</span>
-            </div>
-          </div>
-
-          <div class="room-footer">
-            <div class="price-container">
-              <span class="price">{{ room.priceForNight }} €</span>
-              <span class="per-night">/ a notte</span>
-            </div>
-            <button (click)="goToBooking(room)" class="btn btn-primary">
-              Prenota Ora ➔
-            </button>
-          </div>
+      <div class="room-body">
+        <h3>{{ room.type === 'SUITE' ? 'Suite Presidenziale' : (room.type === 'MATRIMONIALE' ? 'Camera Matrimoniale Comfort' : 'Camera Singola Standard') }}</h3>
+        <p class="room-desc">{{ room.description || 'Stanza confortevole dotata di Wi-Fi gratuito, climatizzatore e bagno privato.' }}</p>
+        <div class="room-features">
+          <span>👥 Max {{ room.maxGuests }} Ospiti</span>
+          <span>📶 Wi-Fi Alta Velocità</span>
+          <span>❄️ Climatizzata</span>
         </div>
-      }
+      </div>
+
+      <div class="room-footer">
+        <div class="price-container">
+          <span class="price">{{ room.priceForNight }} €</span>
+          <span class="per-night">/ a notte</span>
+        </div>
+        <button (click)="goToBooking(room)" class="btn btn-primary">
+          Prenota Ora ➔
+        </button>
+      </div>
     </div>
+    }
+  </div>
   }
 </section>

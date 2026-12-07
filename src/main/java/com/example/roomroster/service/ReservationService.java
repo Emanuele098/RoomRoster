@@ -182,8 +182,8 @@ public class ReservationService {
         return ReservationResponse.fromEntity(reservation);
     }
 
-    // Pulizia automatica ogni 5 minuti delle prenotazioni NON_PAGATO create da oltre 20 minuti
-    @Scheduled(fixedRate = 300000)
+    // Pulizia automatica ogni minuto delle prenotazioni NON_PAGATO create da oltre 20 minuti
+    @Scheduled(fixedRate = 60000)
     @Transactional
     public void cancelExpiredUnpaidReservations() {
         LocalDateTime expirationLimit = LocalDateTime.now().minusMinutes(20);
