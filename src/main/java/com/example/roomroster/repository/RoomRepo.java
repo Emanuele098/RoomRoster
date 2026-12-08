@@ -17,19 +17,15 @@ import java.util.Optional;
 @Repository
 public interface RoomRepo extends JpaRepository<Room, Long> {
 
-    // Verifica se esiste già una camera con lo stesso numero (per evitare duplicati)
     boolean existsByRoomNumber(String roomNumber);
 
-    // Ricerca per tipologia o stato di pulizia
     List<Room> findByType(RoomType type);
     List<Room> findByCleaningStatus(CleaningStatus cleaningStatus);
 
-    // 🔒 ANTI-OVERBOOKING (Lock Pessimistico): blocca la riga nel database durante l'acquisto
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Room r WHERE r.id = :id")
     Optional<Room> findByIdForUpdate(@Param("id") Long id);
 
-    // 🔍 MOTORE DI RICERCA: trova tutte le camere libere per date, numero ospiti e tipologia
     @Query("""
         SELECT r FROM Room r
         WHERE r.maxGuests >= :guests
