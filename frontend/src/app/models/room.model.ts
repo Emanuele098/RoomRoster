@@ -3,7 +3,7 @@ export type CleaningStatus = 'PULITA' | 'DA_PULIRE' | 'IN_PULIZIA';
 
 export interface RoomResponse {
   id: number;
-  number: string;
+  roomNumber: string;
   type: RoomType;
   priceForNight: number;
   maxGuests: number;

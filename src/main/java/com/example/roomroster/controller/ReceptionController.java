@@ -23,7 +23,7 @@ public class ReceptionController {
     @GetMapping("/arrivals")
     public ResponseEntity<List<ReservationResponse>> getArrivals(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(receptionService.getTodayArrivals(date));
+        return ResponseEntity.ok(receptionService.getTodayArrivals());
     }
 
     @GetMapping("/in-house")
@@ -34,7 +34,7 @@ public class ReceptionController {
     @GetMapping("/departures")
     public ResponseEntity<List<ReservationResponse>> getDepartures(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(receptionService.getTodayDepartures(date));
+        return ResponseEntity.ok(receptionService.getTodayDepartures());
     }
 
     @GetMapping("/lookup")

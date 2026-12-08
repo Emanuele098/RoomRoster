@@ -19,7 +19,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    public void sendBookingVoucher(Reservation reservation) {
+    public void sendConfirmationNotice(Reservation reservation) {
         String userEmail = reservation.getUser().getEmail();
         String roomNumber = reservation.getRoom().getRoomNumber();
         Long resId = reservation.getId();

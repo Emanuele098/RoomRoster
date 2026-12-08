@@ -25,10 +25,9 @@ public class ReceptionService {
     private final RoomRepo roomRepo;
 
     @Transactional(readOnly = true)
-    public List<ReservationResponse> getTodayArrivals(LocalDate date) {
-        LocalDate targetDate = (date != null) ? date : LocalDate.now();
-        log.info("Recupero arrivi per la data: {}", targetDate);
-        return reservationRepo.findTodayArrivals(targetDate, StayStatus.CONFERMATA)
+    public List<ReservationResponse> getTodayArrivals() {
+        log.info("Recupero arrivi per la data: {}", LocalDate.now());
+        return reservationRepo.findTodayArrivals(LocalDate.now(), StayStatus.CONFERMATA)
                 .stream()
                 .map(ReservationResponse::fromEntity)
                 .toList();
@@ -44,10 +43,9 @@ public class ReceptionService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReservationResponse> getTodayDepartures(LocalDate date) {
-        LocalDate targetDate = (date != null) ? date : LocalDate.now();
-        log.info("Recupero partenze per la data: {}", targetDate);
-        return reservationRepo.findTodayDepartures(targetDate, StayStatus.CHECKED_IN)
+    public List<ReservationResponse> getTodayDepartures() {
+        log.info("Recupero partenze per la data: {}", LocalDate.now());
+        return reservationRepo.findTodayDepartures(LocalDate.now(), StayStatus.CHECKED_IN)
                 .stream()
                 .map(ReservationResponse::fromEntity)
                 .toList();

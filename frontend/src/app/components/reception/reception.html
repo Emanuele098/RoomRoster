@@ -313,7 +313,7 @@
     @for (room of rooms; track room.id) {
     <div class="room-status-card card">
       <div class="room-status-header">
-        <h4>Camera {{ room.number }}</h4>
+        <h4>Camera {{ room.roomNumber }}</h4>
         @if (isRoomOccupied(room)) {
         <span class="badge badge-danger">OCCUPATA 🛌</span>
         } @else {

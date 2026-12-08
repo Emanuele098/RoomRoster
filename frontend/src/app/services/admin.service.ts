@@ -73,11 +73,6 @@ export class AdminService {
     return this.http.put<UsersResponse>(`${this.apiUrl}/users/${userId}`, payload);
   }
 
-  updateUserRole(userId: number, role: Role): Observable<UsersResponse> {
-    const params = new HttpParams().set('role', role);
-    return this.http.put<UsersResponse>(`${this.apiUrl}/users/${userId}/role`, null, { params });
-  }
-
   deleteUser(userId: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/users/${userId}`);
   }

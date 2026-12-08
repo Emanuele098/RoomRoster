@@ -2,7 +2,6 @@ package com.example.roomroster.controller;
 
 import com.example.roomroster.model.dto.*;
 import com.example.roomroster.model.entity.AdditionalService;
-import com.example.roomroster.model.entity.Role;
 import com.example.roomroster.model.entity.Room;
 import com.example.roomroster.model.entity.Users;
 import com.example.roomroster.service.AdminService;
@@ -37,14 +36,6 @@ public class AdminController {
             @RequestBody AdminUserUpdateRequest request,
             @AuthenticationPrincipal Users currentAdmin) {
         return ResponseEntity.ok(adminService.updateUser(userId, request, currentAdmin.getId()));
-    }
-
-    @PutMapping("/users/{userId}/role")
-    public ResponseEntity<UsersResponse> updateUserRole(
-            @PathVariable Long userId,
-            @RequestParam Role role,
-            @AuthenticationPrincipal Users currentAdmin) {
-        return ResponseEntity.ok(adminService.updateUserRole(userId, role, currentAdmin.getId()));
     }
 
     @DeleteMapping("/users/{userId}")
@@ -110,7 +101,7 @@ public class AdminController {
     public ResponseEntity<AdminReservationResponse> updateReservation(
             @PathVariable Long reservationId,
             @RequestBody AdminReservationUpdateRequest request) {
-        return ResponseEntity.ok(adminService.updateReservationByAdmin(reservationId, request));
+        return ResponseEntity.ok(adminService.updateReservation(reservationId, request));
     }
 
     @PutMapping("/reservations/{reservationId}/cancel")

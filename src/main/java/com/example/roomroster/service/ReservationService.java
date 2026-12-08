@@ -176,7 +176,7 @@ public class ReservationService {
         reservation.setPaymentStatus(PaymentStatus.PAGATO);
         reservation.setStripeId(stripeId);
         reservationRepo.save(reservation);
-        emailService.sendBookingVoucher(reservation);
+        emailService.sendConfirmationNotice(reservation);
 
         log.info("Stato pagamento aggiornato a PAGATO per la prenotazione {}", reservationId);
         return ReservationResponse.fromEntity(reservation);

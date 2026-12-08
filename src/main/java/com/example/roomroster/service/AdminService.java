@@ -32,7 +32,7 @@ public class AdminService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
 
-    // ==================== GESTIONE UTENTI & STAFF ====================
+    //sezione per la gestione degli utenti
 
     @Transactional(readOnly = true)
     public List<UsersResponse> getAllUsers() {
@@ -111,27 +111,6 @@ public class AdminService {
     }
 
     @Transactional
-    public UsersResponse updateUserRole(Long userId, Role newRole, Long currentAdminId) {
-        if (userId.equals(currentAdminId)) {
-            throw new IllegalStateException("Non puoi modificare il tuo stesso ruolo di amministratore");
-        }
-        if (newRole == Role.AMMINISTRATORE) {
-            throw new IllegalStateException("Non è consentito assegnare il ruolo AMMINISTRATORE da questa interfaccia");
-        }
-
-        Users user = usersRepo.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Utente non trovato: " + userId));
-
-        if (user.getRole() == Role.AMMINISTRATORE) {
-            throw new IllegalStateException("Non puoi modificare il ruolo di un altro amministratore");
-        }
-
-        user.setRole(newRole);
-        usersRepo.save(user);
-        return UsersResponse.fromEntity(user);
-    }
-
-    @Transactional
     public void deleteUser(Long userId, Long currentAdminId) {
         if (userId.equals(currentAdminId)) {
             throw new IllegalStateException("Non puoi eliminare il tuo stesso account amministratore");
@@ -155,7 +134,7 @@ public class AdminService {
         usersRepo.delete(user);
     }
 
-    // ==================== GESTIONE CAMERE ====================
+    //sezione gestione camere
 
     @Transactional(readOnly = true)
     public List<Room> getAllRooms() {
@@ -231,7 +210,7 @@ public class AdminService {
         return roomRepo.save(room);
     }
 
-    // ==================== GESTIONE SERVIZI EXTRA ====================
+    //sezione gestione servizi extra
 
     @Transactional(readOnly = true)
     public List<AdditionalService> getAllServices() {
@@ -246,12 +225,15 @@ public class AdminService {
         if (request.getPrice() == null || request.getPrice() <= 0) {
             throw new IllegalArgumentException("Il prezzo deve essere maggiore di zero");
         }
+        if (request.getDescription() == null || request.getDescription().isBlank()) {
+            throw new IllegalArgumentException("La descrizione è obbligatoria");
+        }
 
         AdditionalService service = new AdditionalService(
                 request.getName().trim(),
                 request.getPrice(),
-                request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NOTTE,
-                request.getDescription() != null ? request.getDescription().trim() : ""
+                request.getPricingType(),
+                request.getDescription()
         );
         return additionalServiceRepo.save(service);
     }
@@ -267,11 +249,14 @@ public class AdminService {
         if (request.getPrice() == null || request.getPrice() <= 0) {
             throw new IllegalArgumentException("Il prezzo deve essere maggiore di zero");
         }
+        if (request.getDescription() == null || request.getDescription().isBlank()) {
+            throw new IllegalArgumentException("La descrizione è obbligatoria");
+        }
 
         service.setName(request.getName().trim());
         service.setPrice(request.getPrice());
-        service.setPricingType(request.getPricingType() != null ? request.getPricingType() : ServicePricingType.PER_NOTTE);
-        service.setDescription(request.getDescription() != null ? request.getDescription().trim() : "");
+        service.setPricingType(request.getPricingType());
+        service.setDescription(request.getDescription());
 
         return additionalServiceRepo.save(service);
     }
@@ -288,7 +273,7 @@ public class AdminService {
         additionalServiceRepo.delete(service);
     }
 
-    // ==================== GESTIONE PRENOTAZIONI ====================
+    //sezione gestione prenotazioni
 
     @Transactional(readOnly = true)
     public List<AdminReservationResponse> getAllReservations() {
@@ -298,7 +283,7 @@ public class AdminService {
     }
 
     @Transactional
-    public AdminReservationResponse updateReservationByAdmin(Long reservationId, AdminReservationUpdateRequest request) {
+    public AdminReservationResponse updateReservation(Long reservationId, AdminReservationUpdateRequest request) {
         Reservation reservation = reservationRepo.findById(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Prenotazione non trovata: " + reservationId));
 

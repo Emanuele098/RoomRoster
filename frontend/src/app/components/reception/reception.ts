@@ -194,7 +194,7 @@ export class ReceptionComponent implements OnInit {
     this.clearMessages();
     this.receptionService.updateCleaningStatus(roomId, newStatus).subscribe({
       next: (room) => {
-        this.successMessage = `Camera ${room.number || roomId} aggiornata a: ${newStatus}`;
+        this.successMessage = `Camera ${room.roomNumber || roomId} aggiornata a: ${newStatus}`;
         this.loadRooms();
       },
       error: () => {
@@ -226,6 +226,6 @@ export class ReceptionComponent implements OnInit {
   }
 
   isRoomOccupied(room: RoomResponse): boolean {
-      return Boolean(room.number && this.inHouseGuests.some(guest => guest.roomNumber === room.number));
+      return Boolean(room.roomNumber && this.inHouseGuests.some(guest => guest.roomNumber === room.roomNumber));
     }
 }
