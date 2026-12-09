@@ -4,13 +4,16 @@ import com.example.roomroster.model.entity.CleaningStatus;
 import com.example.roomroster.model.entity.PaymentStatus;
 import com.example.roomroster.model.entity.Reservation;
 import com.example.roomroster.model.entity.StayStatus;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class CheckOutResponse {
-
     private Long reservationId;
     private String roomNumber;
     private String guestName;
@@ -20,22 +23,6 @@ public class CheckOutResponse {
     private PaymentStatus paymentStatus;
     private StayStatus stayStatus;
     private CleaningStatus roomCleaningStatus;
-
-    public CheckOutResponse() {}
-
-    public CheckOutResponse(Long reservationId, String roomNumber, String guestName,
-                            Float totalPrice, Float depositPaid, Float remainingBalance,
-                            PaymentStatus paymentStatus, StayStatus stayStatus, CleaningStatus roomCleaningStatus) {
-        this.reservationId = reservationId;
-        this.roomNumber = roomNumber;
-        this.guestName = guestName;
-        this.totalPrice = totalPrice;
-        this.depositPaid = depositPaid;
-        this.remainingBalance = remainingBalance;
-        this.paymentStatus = paymentStatus;
-        this.stayStatus = stayStatus;
-        this.roomCleaningStatus = roomCleaningStatus;
-    }
 
     public static CheckOutResponse fromEntity(Reservation reservation) {
         float remaining = reservation.getPaymentStatus() == PaymentStatus.SALDATO

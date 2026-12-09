@@ -5,7 +5,9 @@ import com.example.roomroster.model.entity.PaymentStatus;
 import com.example.roomroster.model.entity.Reservation;
 import com.example.roomroster.model.entity.RoomType;
 import com.example.roomroster.model.entity.StayStatus;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
@@ -14,8 +16,9 @@ import java.util.List;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class ReservationResponse {
-
     private Long id;
     private String roomNumber;
     private RoomType roomType;
@@ -27,25 +30,6 @@ public class ReservationResponse {
     private Float depositAmount;
     private PaymentStatus paymentStatus;
     private StayStatus stayStatus;
-
-    public ReservationResponse() {}
-
-    public ReservationResponse(Long id, String roomNumber, RoomType roomType,
-                               LocalDate checkIn, LocalDate checkOut, Integer guestsCount,
-                               List<String> extraServices, Float totalPrice, Float depositAmount,
-                               PaymentStatus paymentStatus, StayStatus stayStatus) {
-        this.id = id;
-        this.roomNumber = roomNumber;
-        this.roomType = roomType;
-        this.checkIn = checkIn;
-        this.checkOut = checkOut;
-        this.guestsCount = guestsCount;
-        this.extraServices = extraServices;
-        this.totalPrice = totalPrice;
-        this.depositAmount = depositAmount;
-        this.paymentStatus = paymentStatus;
-        this.stayStatus = stayStatus;
-    }
 
     public static ReservationResponse fromEntity(Reservation reservation) {
         List<String> serviceNames = new ArrayList<>();

@@ -2,19 +2,20 @@ package com.example.roomroster.model.dto;
 
 import com.example.roomroster.model.entity.Role;
 import com.example.roomroster.model.entity.Users;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Register {
-
     private String name;
     private String surname;
     private String email;
     private String password;
-
-    public Register() {}
 
     public Users toEntity(String passwordHash) {
         Users entity = new Users();

@@ -19,9 +19,6 @@ public interface RoomRepo extends JpaRepository<Room, Long> {
 
     boolean existsByRoomNumber(String roomNumber);
 
-    List<Room> findByType(RoomType type);
-    List<Room> findByCleaningStatus(CleaningStatus cleaningStatus);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Room r WHERE r.id = :id")
     Optional<Room> findByIdForUpdate(@Param("id") Long id);
