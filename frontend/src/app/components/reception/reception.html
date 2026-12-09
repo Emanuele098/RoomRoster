@@ -65,7 +65,7 @@
       <button (click)="clearQrSearch()" class="btn-close">✕</button>
     </div>
     <div class="checkout-grid">
-      <<div><strong>Soggiorno:</strong> {{ searchedReservation.checkIn | date:'dd/MM/yyyy' }} → {{ searchedReservation.checkOut | date:'dd/MM/yyyy' }} ({{ searchedReservation.guestsCount }} osp.)</div>
+      <div><strong>Soggiorno:</strong> {{ searchedReservation.checkIn | date:'dd/MM/yyyy' }} → {{ searchedReservation.checkOut | date:'dd/MM/yyyy' }} ({{ searchedReservation.guestsCount }} osp.)</div>
       <div><strong>Stato Soggiorno:</strong> <span class="badge badge-info">{{ searchedReservation.stayStatus }}</span></div>
       <div>
         <strong>Pagamento:</strong>
@@ -127,16 +127,16 @@
 
   <!-- Navigazione a Schede -->
   <div class="tabs-nav">
-    <button class="tab-btn" [class.active]="activeTab === 'arrivals'" (click)="activeTab = 'arrivals'">
+    <button class="tab-btn" [class.active]="activeTab === 'arrivals'" [routerLink]="['/reception', 'checkin']">
       📥 Arrivi di Oggi ({{ arrivals.length }})
     </button>
-    <button class="tab-btn" [class.active]="activeTab === 'inHouse'" (click)="activeTab = 'inHouse'">
+    <button class="tab-btn" [class.active]="activeTab === 'inHouse'" [routerLink]="['/reception', 'ospiti']">
       🏨 Ospiti in Struttura ({{ inHouseGuests.length }})
     </button>
-    <button class="tab-btn" [class.active]="activeTab === 'departures'" (click)="activeTab = 'departures'">
+    <button class="tab-btn" [class.active]="activeTab === 'departures'" [routerLink]="['/reception', 'checkout']">
       📤 Partenze di Oggi ({{ departures.length }})
     </button>
-    <button class="tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
+    <button class="tab-btn" [class.active]="activeTab === 'rooms'" [routerLink]="['/reception', 'pulizie']">
       🛏️ Tabellone Pulizia Camere ({{ rooms.length }})
     </button>
   </div>

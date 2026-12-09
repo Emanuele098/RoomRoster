@@ -12,19 +12,19 @@
   }
 
   <div class="admin-tabs">
-    <button class="admin-tab-btn" [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">
+    <button class="admin-tab-btn" [class.active]="activeTab === 'users'" [routerLink]="['/admin', 'utenti']">
       <span>👥 Utenti & Staff</span>
       <span class="tab-count">{{ totalManagedAccountsCount }}</span>
     </button>
-    <button class="admin-tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
+    <button class="admin-tab-btn" [class.active]="activeTab === 'rooms'" [routerLink]="['/admin', 'camere']">
       <span>🏨 Gestione Camere</span>
       <span class="tab-count">{{ rooms.length }}</span>
     </button>
-    <button class="admin-tab-btn" [class.active]="activeTab === 'services'" (click)="activeTab = 'services'">
+    <button class="admin-tab-btn" [class.active]="activeTab === 'services'" [routerLink]="['/admin', 'servizi']">
       <span>✨ Servizi Extra</span>
       <span class="tab-count">{{ services.length }}</span>
     </button>
-    <button class="admin-tab-btn" [class.active]="activeTab === 'reservations'" (click)="activeTab = 'reservations'">
+    <button class="admin-tab-btn" [class.active]="activeTab === 'reservations'" [routerLink]="['/admin', 'prenotazioni']">
       <span>📅 Gestione Prenotazioni</span>
       <span class="tab-count">{{ reservations.length }}</span>
     </button>

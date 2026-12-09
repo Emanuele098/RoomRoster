@@ -16,11 +16,13 @@ export const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
-  { path: 'admin', component: AdminComponent, canActivate: [authGuard, adminGuard] },
+  { path: 'admin', pathMatch: 'full', redirectTo: 'admin/utenti' },
+  { path: 'admin/:tab', component: AdminComponent, canActivate: [authGuard, adminGuard] },
   { path: 'booking/:id', component: BookingComponent, canActivate: [authGuard] },
   { path: 'pagamento-riuscito', component: PaymentSuccessComponent },
   { path: 'pagamento-annullato', component: PaymentCancelComponent },
   { path: 'my-reservations', component: MyReservationsComponent, canActivate: [authGuard] },
-  { path: 'reception', component: ReceptionComponent, canActivate: [authGuard, roleGuard] },
+  { path: 'reception', pathMatch: 'full', redirectTo: 'reception/checkin' },
+  { path: 'reception/:tab', component: ReceptionComponent, canActivate: [authGuard, roleGuard] },
   { path: '**', redirectTo: '' }
 ];

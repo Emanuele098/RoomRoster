@@ -182,7 +182,6 @@ public class ReservationService {
         return ReservationResponse.fromEntity(reservation);
     }
 
-    // Pulizia automatica ogni minuto delle prenotazioni NON_PAGATO create da oltre 20 minuti
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void cancelExpiredUnpaidReservations() {
@@ -198,14 +197,5 @@ public class ReservationService {
             reservationRepo.save(res);
             log.info("Prenotazione #{} annullata automaticamente per mancato pagamento entro 20 minuti", res.getId());
         }
-    }
-
-    @Transactional(readOnly = true)
-    public List<ReservationResponse> getInHouseGuests() {
-        log.info("Recupero ospiti attualmente in struttura (CHECKED_IN)");
-        return reservationRepo.findByStayStatus(StayStatus.CHECKED_IN)
-                .stream()
-                .map(ReservationResponse::fromEntity)
-                .toList();
     }
 }

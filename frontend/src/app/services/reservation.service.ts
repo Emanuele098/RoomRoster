@@ -30,11 +30,4 @@ export class ReservationService {
   cancelReservation(id: number): Observable<string> {
     return this.http.put(`${this.apiUrl}/${id}/cancel`, {}, { responseType: 'text' });
   }
-
-  confirmSession(sessionId: string): Observable<ReservationResponse> {
-    return this.http.post<ReservationResponse>(
-      `${this.apiUrl}/confirm-session?sessionId=${encodeURIComponent(sessionId)}`,
-      {}
-    );
-  }
 }

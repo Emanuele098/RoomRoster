@@ -22,7 +22,6 @@ public class ReservationController {
     private final ReservationService reservationService;
     private final PaymentService paymentService;
 
-    // Crea una nuova prenotazione (richiede autenticazione)
     @PostMapping
     public ResponseEntity<ReservationResponse> createReservation(
             @RequestBody ReservationRequest request,
@@ -31,13 +30,11 @@ public class ReservationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Restituisce le prenotazioni dell'utente autenticato
     @GetMapping("/my-reservations")
     public ResponseEntity<List<ReservationResponse>> getMyReservations(@AuthenticationPrincipal Users user) {
         return ResponseEntity.ok(reservationService.getMyReservations(user.getId()));
     }
 
-    // Dettaglio di una singola prenotazione
     @GetMapping("/{id}")
     public ResponseEntity<ReservationResponse> getById(
             @PathVariable Long id,
@@ -45,7 +42,6 @@ public class ReservationController {
         return ResponseEntity.ok(reservationService.getById(id, user.getId()));
     }
 
-    // Avvia la sessione di pagamento con Stripe per la caparra
     @PostMapping("/{id}/checkout")
     public ResponseEntity<Map<String, String>> checkout(
             @PathVariable Long id,
@@ -61,16 +57,5 @@ public class ReservationController {
             @AuthenticationPrincipal Users user) {
         reservationService.cancelReservation(id, user.getId());
         return ResponseEntity.ok("Prenotazione annullata con successo");
-    }
-
-    // Conferma il pagamento verificando direttamente la Checkout Session di Stripe
-    @PostMapping("/confirm-session")
-    public ResponseEntity<ReservationResponse> confirmSession(
-            @RequestParam("sessionId") String sessionId,
-            @AuthenticationPrincipal Users user) throws Exception {
-        Map<String, Object> sessionData = paymentService.verifyAndExtractPaidSession(sessionId, user.getId());
-        Long reservationId = (Long) sessionData.get("reservationId");
-        String stripeId = (String) sessionData.get("stripeId");
-        return ResponseEntity.ok(reservationService.confirmPayment(reservationId, stripeId));
     }
 }

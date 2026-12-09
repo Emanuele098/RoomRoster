@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AdditionalServiceRequest,
   AdminReservationResponse,
@@ -17,7 +18,7 @@ import { AdditionalService, ServicePricingType } from '../../models/service.mode
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
@@ -25,8 +26,17 @@ export class AdminComponent implements OnInit {
   private adminService = inject(AdminService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
 
   activeTab: 'users' | 'rooms' | 'services' | 'reservations' = 'users';
+
+  // Corrispondenza tra segmento di URL e scheda
+  private readonly tabFromUrl: Record<string, 'users' | 'rooms' | 'services' | 'reservations'> = {
+    utenti: 'users',
+    camere: 'rooms',
+    servizi: 'services',
+    prenotazioni: 'reservations'
+  };
   users: UsersResponse[] = [];
   rooms: any[] = [];
   services: AdditionalService[] = [];
@@ -99,6 +109,10 @@ export class AdminComponent implements OnInit {
   errorMessage = '';
 
   ngOnInit(): void {
+    this.route.paramMap.subscribe(params => {
+      this.activeTab = this.tabFromUrl[params.get('tab') ?? ''] ?? 'users';
+      this.cdr.detectChanges();
+    });
     this.loadUsers();
     this.loadRooms();
     this.loadServices();

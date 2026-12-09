@@ -1,6 +1,5 @@
 package com.example.roomroster.repository;
 
-import com.example.roomroster.model.entity.CleaningStatus;
 import com.example.roomroster.model.entity.Room;
 import com.example.roomroster.model.entity.RoomType;
 import jakarta.persistence.LockModeType;

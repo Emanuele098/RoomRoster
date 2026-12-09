@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReceptionService } from '../../services/reception.service';
 import { CheckOutResponse, ReservationResponse } from '../../models/reservation.model';
 import { CleaningStatus, RoomResponse } from '../../models/room.model';
@@ -8,15 +9,24 @@ import { CleaningStatus, RoomResponse } from '../../models/room.model';
 @Component({
   selector: 'app-reception',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './reception.html',
   styleUrl: './reception.css'
 })
 export class ReceptionComponent implements OnInit {
   private receptionService = inject(ReceptionService);
   private cdr = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
 
   activeTab: 'arrivals' | 'inHouse' | 'departures' | 'rooms' = 'arrivals';
+
+  // Corrispondenza tra segmento di URL e scheda
+  private readonly tabFromUrl: Record<string, 'arrivals' | 'inHouse' | 'departures' | 'rooms'> = {
+    checkin: 'arrivals',
+    ospiti: 'inHouse',
+    checkout: 'departures',
+    pulizie: 'rooms'
+  };
 
   // Ricerca rapida QR Code
   qrSearchCode: string = '';
@@ -37,6 +47,10 @@ export class ReceptionComponent implements OnInit {
   lastCheckOut?: CheckOutResponse;
 
   ngOnInit(): void {
+    this.route.paramMap.subscribe(params => {
+      this.activeTab = this.tabFromUrl[params.get('tab') ?? ''] ?? 'arrivals';
+      this.cdr.detectChanges();
+    });
     this.loadAllData();
   }
 
