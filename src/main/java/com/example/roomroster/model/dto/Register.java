@@ -14,8 +14,6 @@ import lombok.Setter;
 public class Register {
     private String name;
     private String surname;
-
-    @Email
     private String email;
     private String password;
 
