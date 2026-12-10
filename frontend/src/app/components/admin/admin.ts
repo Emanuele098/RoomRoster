@@ -30,7 +30,6 @@ export class AdminComponent implements OnInit {
 
   activeTab: 'users' | 'rooms' | 'services' | 'reservations' = 'users';
 
-  // Corrispondenza tra segmento di URL e scheda
   private readonly tabFromUrl: Record<string, 'users' | 'rooms' | 'services' | 'reservations'> = {
     utenti: 'users',
     camere: 'rooms',
@@ -236,8 +235,6 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  // ==================== AZIONI CLIENTI & RECEPTIONIST ====================
-
   addReceptionist(): void {
     this.clearMessages();
     this.adminService.createReceptionist(this.newReceptionist).subscribe({
@@ -323,8 +320,6 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  // ==================== AZIONI CAMERE ====================
-
   addRoom(): void {
     this.clearMessages();
     this.adminService.createRoom(this.newRoom).subscribe({
@@ -393,8 +388,6 @@ export class AdminComponent implements OnInit {
         }
       });
     }
-
-  // ==================== AZIONI SERVIZI EXTRA ====================
 
   getPricingTypeLabel(type?: ServicePricingType): string {
     switch (type) {
@@ -472,8 +465,6 @@ export class AdminComponent implements OnInit {
       }
     });
   }
-
-  // ==================== AZIONI PRENOTAZIONI ====================
 
   openEditReservation(res: AdminReservationResponse): void {
     this.clearMessages();

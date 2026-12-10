@@ -28,7 +28,6 @@ export class HomeComponent implements OnInit {
   errorMessage = '';
 
   ngOnInit(): void {
-    // Imposta date di default: oggi e tra 3 giorni
     const today = new Date();
     const future = new Date();
     future.setDate(today.getDate() + 3);
@@ -36,11 +35,9 @@ export class HomeComponent implements OnInit {
     this.checkIn = this.formatLocalDate(today);
     this.checkOut = this.formatLocalDate(future);
 
-    // Cerca automaticamente al caricamento iniziale
     this.searchRooms();
   }
 
-  // Formatta una data in YYYY-MM-DD usando il fuso orario locale
   private formatLocalDate(date: Date): string {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -48,7 +45,6 @@ export class HomeComponent implements OnInit {
     return `${y}-${m}-${d}`;
   }
 
-  // In caso di errore: mostra il messaggio e svuota i risultati (0 camere)
   private showSearchError(message: string): void {
     this.errorMessage = message;
     this.availableRooms = [];

@@ -75,7 +75,6 @@
   gap: 12px;
 }
 
-/* Pillola Profilo Utente */
 .user-pill {
   display: flex;
   align-items: center;
@@ -128,7 +127,6 @@
   white-space: nowrap;
 }
 
-/* Badge Ruolo compatto */
 .role-tag {
   font-size: 10px;
   font-weight: 800;
@@ -156,7 +154,6 @@
   border: 1px solid rgba(45, 212, 191, 0.4);
 }
 
-/* Pulsante Esci moderno */
 .btn-logout {
   background-color: rgba(255, 255, 255, 0.06);
   color: #cbd5e1;

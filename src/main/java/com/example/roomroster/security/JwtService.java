@@ -4,6 +4,7 @@ import com.example.roomroster.model.entity.Users;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,7 @@ public class JwtService {
     @Value("${app.jwt.secret}")
     private String secret;
 
+    @Getter
     @Value("${app.jwt.expiration}")
     private long expiration;
 
@@ -48,10 +50,6 @@ public class JwtService {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    public long getExpiration() {
-        return expiration;
     }
 
     private Claims parseClaims(String token) {

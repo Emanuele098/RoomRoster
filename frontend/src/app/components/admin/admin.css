@@ -66,7 +66,6 @@
   color: var(--text-main);
 }
 
-/* KPI Riepilogo Prenotazioni */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -106,7 +105,6 @@
   color: var(--success);
 }
 
-/* Pannello modifica prenotazione */
 .edit-box {
   background-color: #eff6ff;
   border: 2px solid #93c5fd;
@@ -120,7 +118,6 @@
   margin-bottom: 14px;
 }
 
-/* Barra filtri prenotazioni */
 .filters-bar {
   display: flex;
   flex-wrap: wrap;

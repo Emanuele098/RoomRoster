@@ -50,7 +50,6 @@ public class ReservationController {
         return ResponseEntity.ok(Map.of("checkoutUrl", checkoutUrl));
     }
 
-    // Annulla una prenotazione
     @PutMapping("/{id}/cancel")
     public ResponseEntity<String> cancelReservation(
             @PathVariable Long id,
