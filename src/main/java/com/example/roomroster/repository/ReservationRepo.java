@@ -28,8 +28,6 @@ public interface ReservationRepo extends JpaRepository<Reservation, Long> {
     @Query("SELECT r FROM Reservation r WHERE r.checkOut = :checkOut AND r.stayStatus = :status")
     List<Reservation> findTodayDepartures(@Param("checkOut") LocalDate checkOut, @Param("status") StayStatus status);
 
-    Optional<Reservation> findByStripeId(String stripeId);
-
     List<Reservation> findByPaymentStatusAndStayStatusAndCreatedAtBefore(
             PaymentStatus paymentStatus,
             StayStatus stayStatus,

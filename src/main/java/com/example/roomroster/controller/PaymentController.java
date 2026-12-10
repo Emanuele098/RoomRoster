@@ -36,7 +36,7 @@ public class PaymentController {
 
         if ("checkout.session.completed".equals(event.getType())) {
             try {
-                // Estrae l'oggetto Session dall'evento del webhook
+                //Estrae l'oggetto Session dall'evento del webhook
                 Session session = (Session) event.getDataObjectDeserializer().deserializeUnsafe();
 
                 if (session != null && session.getMetadata() != null) {

@@ -20,6 +20,6 @@ public class AdditionalServiceController {
 
     @GetMapping
     public ResponseEntity<List<AdditionalService>> getAllAvailableServices() {
-        return ResponseEntity.ok(additionalServiceRepo.findAll(Sort.by(Sort.Direction.ASC, "id")));
+        return ResponseEntity.ok(additionalServiceRepo.findAll());
     }
 }
