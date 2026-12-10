@@ -6,11 +6,9 @@ import com.example.roomroster.model.entity.CleaningStatus;
 import com.example.roomroster.model.entity.Room;
 import com.example.roomroster.service.ReceptionService;
 import lombok.AllArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -21,8 +19,7 @@ public class ReceptionController {
     private final ReceptionService receptionService;
 
     @GetMapping("/arrivals")
-    public ResponseEntity<List<ReservationResponse>> getArrivals(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    public ResponseEntity<List<ReservationResponse>> getArrivals() {
         return ResponseEntity.ok(receptionService.getTodayArrivals());
     }
 
@@ -32,8 +29,7 @@ public class ReceptionController {
     }
 
     @GetMapping("/departures")
-    public ResponseEntity<List<ReservationResponse>> getDepartures(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    public ResponseEntity<List<ReservationResponse>> getDepartures() {
         return ResponseEntity.ok(receptionService.getTodayDepartures());
     }
 

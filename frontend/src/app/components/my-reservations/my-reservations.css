@@ -102,7 +102,7 @@
   border-top: 1px solid var(--border);
 }
 
-.qr-hint {
+.reservation-hint {
   font-size: 13px;
   color: var(--text-muted);
 }

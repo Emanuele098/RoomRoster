@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
         <div class="icon-circle success">✅</div>
         <h2>Pagamento Riuscito con Successo!</h2>
         <p>Grazie! La caparra per il tuo soggiorno è stata versata e la tua prenotazione è confermata.</p>
-        <p class="voucher-info">Abbiamo inviato una email con il voucher ufficiale e il QR Code per il check-in.</p>
+        <p class="voucher-info">Abbiamo inviato una email con codice di prenotazione per il check-in.</p>
 
         <div class="actions">
           <a routerLink="/my-reservations" class="btn btn-primary">Vedi le Mie Prenotazioni</a>

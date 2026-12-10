@@ -6,25 +6,6 @@
     </div>
   </div>
 
-  <!-- Barra Ricerca Rapida QR Code / Codice Prenotazione -->
-  <div class="card" style="margin-bottom: 1.5rem; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-    <div style="flex: 1; min-width: 240px;">
-      <label style="display: block; font-weight: 600; margin-bottom: 4px;">🔎 Ricerca Rapida Prenotazione</label>
-      <input
-        type="text"
-        [(ngModel)]="qrSearchCode"
-        (keyup.enter)="searchByQrCode()"
-        placeholder="Digita il numero di prenotazione (es. 12 oppure #12)..."
-        class="form-control" />
-    </div>
-    <div style="display: flex; gap: 8px; align-self: flex-end;">
-      <button (click)="searchByQrCode()" class="btn btn-gold">Cerca Prenotazione 🔍</button>
-      @if (searchedReservation) {
-      <button (click)="clearQrSearch()" class="btn btn-secondary">Chiudi</button>
-      }
-    </div>
-  </div>
-
   @if (successMessage) {
   <div class="alert alert-success">{{ successMessage }}</div>
   }
@@ -33,7 +14,6 @@
   <div class="alert alert-danger">{{ errorMessage }}</div>
   }
 
-  <!-- Box Rapido Post Check-in per incassare subito il saldo al banco -->
   @if (lastCheckedIn) {
   <div class="checkout-modal card" style="border-left: 4px solid #16a34a;">
     <div class="modal-header">
@@ -57,49 +37,6 @@
   </div>
   }
 
-  <!-- Scheda Risultato Ricerca QR Code -->
-  @if (searchedReservation) {
-  <div class="checkout-modal card" style="border-left: 4px solid var(--gold, #d97706);">
-    <div class="modal-header">
-      <h3>🎟️ Prenotazione #{{ searchedReservation.id }} — Camera {{ searchedReservation.roomNumber }} ({{ searchedReservation.roomType }})</h3>
-      <button (click)="clearQrSearch()" class="btn-close">✕</button>
-    </div>
-    <div class="checkout-grid">
-      <div><strong>Soggiorno:</strong> {{ searchedReservation.checkIn | date:'dd/MM/yyyy' }} → {{ searchedReservation.checkOut | date:'dd/MM/yyyy' }} ({{ searchedReservation.guestsCount }} osp.)</div>
-      <div><strong>Stato Soggiorno:</strong> <span class="badge badge-info">{{ searchedReservation.stayStatus }}</span></div>
-      <div>
-        <strong>Pagamento:</strong>
-        <span class="badge" [ngClass]="searchedReservation.paymentStatus === 'SALDATO' ? 'badge-success' : 'badge-warning'">
-            {{ searchedReservation.paymentStatus }}
-          </span>
-      </div>
-      <div class="balance-box">
-        <span>SALDO DA INCASSARE IN HOTEL:</span>
-        <strong class="balance-amount">{{ getRemainingAmount(searchedReservation) | number:'1.2-2' }} €</strong>
-      </div>
-    </div>
-
-    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
-      @if (searchedReservation.stayStatus === 'CONFERMATA') {
-      <button (click)="performCheckIn(searchedReservation.id)" class="btn btn-success btn-sm">
-        Esegui Check-in ➔
-      </button>
-      }
-      @if (searchedReservation.stayStatus === 'CHECKED_IN') {
-      <button (click)="performCheckOut(searchedReservation.id)" class="btn btn-primary btn-sm">
-        Esegui Check-out ➔
-      </button>
-      }
-      @if (searchedReservation.stayStatus !== 'CANCELLATA' && searchedReservation.paymentStatus !== 'SALDATO' && searchedReservation.paymentStatus !== 'RIMBORSATO') {
-      <button (click)="registerBalancePaid(searchedReservation.id)" class="btn btn-gold btn-sm">
-        💶 Registra Saldo Pagato ({{ getRemainingAmount(searchedReservation) | number:'1.2-2' }} €)
-      </button>
-      }
-    </div>
-  </div>
-  }
-
-  <!-- Box Risultato Check-out con Saldo Incassabile -->
   @if (lastCheckOut) {
   <div class="checkout-modal card">
     <div class="modal-header">
@@ -141,7 +78,6 @@
     </button>
   </div>
 
-  <!-- Contenuto Scheda: Arrivi -->
   @if (activeTab === 'arrivals') {
   <div class="card">
     <h3>Ospiti in Arrivo per Check-in</h3>
@@ -175,9 +111,9 @@
             <small>Saldo: <strong>{{ getRemainingAmount(arr) | number:'1.2-2' }} €</strong></small>
           </td>
           <td>
-                    <span class="badge" [ngClass]="arr.paymentStatus === 'SALDATO' ? 'badge-success' : (arr.paymentStatus === 'PAGATO' ? 'badge-info' : 'badge-warning')">
-                      {{ arr.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : arr.paymentStatus }}
-                    </span>
+            <span class="badge" [ngClass]="arr.paymentStatus === 'SALDATO' ? 'badge-success' : (arr.paymentStatus === 'PAGATO' ? 'badge-info' : 'badge-warning')">
+              {{ arr.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : arr.paymentStatus }}
+            </span>
           </td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
             <button (click)="performCheckIn(arr.id)" class="btn btn-success btn-sm">
@@ -198,7 +134,6 @@
   </div>
   }
 
-  <!-- Contenuto Scheda: Ospiti in Struttura (CHECKED_IN) -->
   @if (activeTab === 'inHouse') {
   <div class="card">
     <h3>Ospiti Attualmente in Soggiorno (Checked-In)</h3>
@@ -232,9 +167,9 @@
             <small>Saldo: <strong>{{ getRemainingAmount(guest) | number:'1.2-2' }} €</strong></small>
           </td>
           <td>
-                    <span class="badge" [ngClass]="guest.paymentStatus === 'SALDATO' ? 'badge-success' : (guest.paymentStatus === 'PAGATO' ? 'badge-info' : 'badge-warning')">
-                      {{ guest.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : guest.paymentStatus }}
-                    </span>
+            <span class="badge" [ngClass]="guest.paymentStatus === 'SALDATO' ? 'badge-success' : (guest.paymentStatus === 'PAGATO' ? 'badge-info' : 'badge-warning')">
+              {{ guest.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : guest.paymentStatus }}
+            </span>
           </td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
             @if (guest.paymentStatus !== 'SALDATO') {
@@ -255,7 +190,6 @@
   </div>
   }
 
-  <!-- Contenuto Scheda: Partenze -->
   @if (activeTab === 'departures') {
   <div class="card">
     <h3>Ospiti in Partenza per Check-out</h3>
@@ -284,9 +218,9 @@
           <td>{{ dep.totalPrice }} €</td>
           <td><strong>{{ getRemainingAmount(dep) | number:'1.2-2' }} €</strong></td>
           <td>
-                    <span class="badge" [ngClass]="dep.paymentStatus === 'SALDATO' ? 'badge-success' : 'badge-warning'">
-                      {{ dep.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : dep.paymentStatus }}
-                    </span>
+            <span class="badge" [ngClass]="dep.paymentStatus === 'SALDATO' ? 'badge-success' : 'badge-warning'">
+              {{ dep.paymentStatus === 'SALDATO' ? 'SALDATO (100%)' : dep.paymentStatus }}
+            </span>
           </td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
             @if (dep.paymentStatus !== 'SALDATO') {
@@ -307,7 +241,6 @@
   </div>
   }
 
-  <!-- Contenuto Scheda: Tabellone Camere -->
   @if (activeTab === 'rooms') {
   <div class="rooms-dashboard">
     @for (room of rooms; track room.id) {
@@ -318,8 +251,8 @@
         <span class="badge badge-danger">OCCUPATA 🛌</span>
         } @else {
         <span class="badge" [ngClass]="getCleaningBadgeClass(room.cleaningStatus)">
-            {{ room.cleaningStatus }}
-          </span>
+          {{ room.cleaningStatus }}
+        </span>
         }
       </div>
 
@@ -329,8 +262,8 @@
       <div class="cleaning-actions">
         @if (isRoomOccupied(room)) {
         <span class="actions-label" style="color: #991b1b; font-weight: 600;">
-            Ospite attualmente in camera (Check-out richiesto prima della pulizia)
-          </span>
+          Ospite attualmente in camera (Check-out richiesto prima della pulizia)
+        </span>
         } @else {
         <span class="actions-label">Cambia stato:</span>
         <div class="btn-group">

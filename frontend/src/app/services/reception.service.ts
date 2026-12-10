@@ -32,11 +32,6 @@ export class ReceptionService {
     return this.http.get<ReservationResponse[]>(`${this.apiUrl}/departures`, { params });
   }
 
-  lookupByCode(code: string): Observable<ReservationResponse> {
-    const params = new HttpParams().set('code', code);
-    return this.http.get<ReservationResponse>(`${this.apiUrl}/lookup`, { params });
-  }
-
   checkIn(reservationId: number): Observable<ReservationResponse> {
     return this.http.post<ReservationResponse>(`${this.apiUrl}/check-in/${reservationId}`, {});
   }

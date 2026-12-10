@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReceptionService } from '../../services/reception.service';
 import { CheckOutResponse, ReservationResponse } from '../../models/reservation.model';
@@ -9,7 +8,7 @@ import { CleaningStatus, RoomResponse } from '../../models/room.model';
 @Component({
   selector: 'app-reception',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './reception.html',
   styleUrl: './reception.css'
 })
@@ -20,7 +19,6 @@ export class ReceptionComponent implements OnInit {
 
   activeTab: 'arrivals' | 'inHouse' | 'departures' | 'rooms' = 'arrivals';
 
-  // Corrispondenza tra segmento di URL e scheda
   private readonly tabFromUrl: Record<string, 'arrivals' | 'inHouse' | 'departures' | 'rooms'> = {
     checkin: 'arrivals',
     ospiti: 'inHouse',
@@ -28,11 +26,6 @@ export class ReceptionComponent implements OnInit {
     pulizie: 'rooms'
   };
 
-  // Ricerca rapida QR Code
-  qrSearchCode: string = '';
-  searchedReservation?: ReservationResponse;
-
-  // Ultimo check-in effettuato (per permettere saldo immediato al banco)
   lastCheckedIn?: ReservationResponse;
 
   arrivals: ReservationResponse[] = [];
@@ -113,28 +106,6 @@ export class ReceptionComponent implements OnInit {
     });
   }
 
-  searchByQrCode(): void {
-    if (!this.qrSearchCode.trim()) return;
-    this.clearMessages();
-    this.receptionService.lookupByCode(this.qrSearchCode).subscribe({
-      next: (res) => {
-        this.searchedReservation = res;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        this.searchedReservation = undefined;
-        this.errorMessage = err.error?.message || 'Prenotazione non trovata per il codice inserito.';
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  clearQrSearch(): void {
-    this.qrSearchCode = '';
-    this.searchedReservation = undefined;
-    this.cdr.detectChanges();
-  }
-
   performCheckIn(reservationId: number): void {
     this.clearMessages();
     this.receptionService.checkIn(reservationId).subscribe({
@@ -142,9 +113,6 @@ export class ReceptionComponent implements OnInit {
         this.successMessage = `Check-in completato con successo per Camera ${res.roomNumber}!`;
         if (res.paymentStatus !== 'SALDATO') {
           this.lastCheckedIn = res;
-        }
-        if (this.searchedReservation?.id === res.id) {
-          this.searchedReservation = res;
         }
         this.loadAllData();
       },
@@ -161,9 +129,6 @@ export class ReceptionComponent implements OnInit {
       next: (res) => {
         this.lastCheckOut = res;
         this.successMessage = `Check-out effettuato per Camera ${res.roomNumber}. Camera impostata a DA PULIRE.`;
-        if (this.searchedReservation?.id === res.reservationId) {
-          this.searchedReservation = { ...this.searchedReservation, stayStatus: res.stayStatus, paymentStatus: res.paymentStatus };
-        }
         this.loadAllData();
       },
       error: (err) => {
@@ -182,9 +147,6 @@ export class ReceptionComponent implements OnInit {
     this.receptionService.settleBalance(reservationId).subscribe({
       next: (updated) => {
         this.successMessage = `Saldo finale registrato con successo per la prenotazione #${updated.id} (Camera ${updated.roomNumber})!`;
-        if (this.searchedReservation?.id === updated.id) {
-          this.searchedReservation = updated;
-        }
         if (this.lastCheckedIn?.id === updated.id) {
           this.lastCheckedIn = undefined;
         }
@@ -240,6 +202,6 @@ export class ReceptionComponent implements OnInit {
   }
 
   isRoomOccupied(room: RoomResponse): boolean {
-      return Boolean(room.roomNumber && this.inHouseGuests.some(guest => guest.roomNumber === room.roomNumber));
-    }
+    return Boolean(room.roomNumber && this.inHouseGuests.some(guest => guest.roomNumber === room.roomNumber));
+  }
 }
